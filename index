@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D&S Holdings · Bulk Payslip Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #eef2f7;
+      font-family: 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif;
+      padding: 20px;
+      color: #1e2a3a;
+    }
+    .app-wrapper { max-width: 1600px; margin: 0 auto; }
+    .top-bar {
+      background: white;
+      padding: 16px 28px;
+      border-radius: 40px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .top-bar h1 { font-weight: 600; font-size: 22px; color: #0b2a3b; }
+    .top-bar h1 span { font-weight: 400; color: #3e5a70; font-size: 16px; margin-left: 12px; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      background: white;
+      border: 1px solid #cbd5e1;
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 14px;
+      color: #1e3a4f;
+      cursor: pointer;
+      transition: 0.15s;
+      background: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: #1b3b4f; border-color: #1b3b4f; color: white; }
+    .btn-primary:hover { background: #0f2c3d; }
+    .btn-success { background: #1d6f4a; border-color: #1d6f4a; color: white; }
+    .btn-success:hover { background: #145a3a; }
+    .btn-danger { background: #b13e3e; border-color: #b13e3e; color: white; }
+    .btn-danger:hover { background: #8f2f2f; }
+    .btn-outline { background: transparent; }
+    .btn-outline:hover { background: #e9eef5; }
+    .btn-sm { padding: 5px 14px; font-size: 12px; }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: white;
+      padding: 14px 20px;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .stat-card .label { font-size: 12px; color: #5f7489; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-card .value { font-size: 24px; font-weight: 600; color: #1b3b4f; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .form-card {
+      background: white;
+      border-radius: 24px;
+      padding: 24px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .form-card h3 { font-weight: 600; font-size: 18px; margin-bottom: 18px; color: #1f3f55; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: #2d4b62; margin-bottom: 4px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #d0dae6;
+      border-radius: 60px;
+      font-size: 14px;
+      background: #fbfdff;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: #2b6c8f;
+      box-shadow: 0 0 0 3px rgba(33, 109, 153, 0.15);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+
+    .upload-area {
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      margin: 12px 0 16px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .upload-area:hover { background: #f0f4fa; border-color: #8fa8c0; }
+    .upload-area input { display: none; }
+    .upload-area .icon { font-size: 32px; }
+    .upload-area .hint { font-size: 13px; color: #5f7489; margin-top: 6px; }
+
+    .employee-list { margin-top: 20px; border-top: 1px solid #dfe6ef; padding-top: 16px; max-height: 300px; overflow-y: auto; }
+    .employee-list h4 { font-size: 14px; font-weight: 600; color: #1f3f55; margin-bottom: 10px; }
+    .emp-item {
+      background: #f4f8fe;
+      border-radius: 60px;
+      padding: 6px 14px 6px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .emp-item:hover { background: #e3ebf5; }
+    .emp-item button { background: transparent; border: none; color: #8d2e3c; font-weight: 600; cursor: pointer; font-size: 16px; padding: 0 6px; }
+    .emp-item .selected { background: #d4e2f0; }
+
+    .preview-card {
+      background: white;
+      border-radius: 24px;
+      padding: 16px 20px 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
+    }
+    .preview-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0 14px;
+      border-bottom: 1px solid #e9edf3;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .preview-toolbar .left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .preview-toolbar select { padding: 6px 14px; border-radius: 60px; border: 1px solid #cbd5e1; font-size: 13px; background: white; }
+    .pagination { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+
+    .payslip-container {
+      font-family: 'Courier New', Courier, monospace;
+      background: #fafcff;
+      border: 1px solid #c2d0de;
+      border-radius: 16px;
+      padding: 24px;
+      transition: 0.2s;
+      position: relative;
+      min-height: 500px;
+    }
+    .payslip-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px dashed #b0bec5; padding-bottom: 10px; }
+    .company { font-size: 24px; font-weight: 700; color: #0b2b40; }
+    .emp-meta { text-align: right; font-size: 13px; line-height: 1.6; color: #1e2b3c; }
+    .emp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; background: #f2f5f9; padding: 10px 14px; border-radius: 10px; margin-bottom: 18px; font-size: 13px; border: 1px solid #dce3ec; }
+    .emp-grid .label { font-weight: 600; color: #1f3a4b; min-width: 75px; }
+    .table-wrap { overflow-x: auto; margin: 10px 0 6px; }
+    .payslip-table, .deduction-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; border: 1px solid #bdc9d6; }
+    .payslip-table th, .deduction-table th { background: #e2e8f0; color: #1f3a4b; font-weight: 600; padding: 8px 6px; text-align: left; border: 1px solid #b0bec5; }
+    .payslip-table td, .deduction-table td { padding: 8px 6px; border: 1px solid #b0bec5; }
+    .amt { text-align: right; padding-right: 12px; font-family: 'Courier New', monospace; }
+    .total-row { background: #eef2f7; font-weight: 600; }
+    .nb-note { margin-top: 18px; font-size: 12px; color: #334e68; background: #f0f4fa; padding: 8px 14px; border-radius: 30px; border-left: 4px solid #7f8fa4; font-style: italic; }
+    .cfo-section { margin-top: 18px; border-top: 1px dashed #adbccb; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .cfo-sign { display: flex; align-items: center; gap: 14px; font-size: 14px; font-family: 'Courier New', monospace; }
+    .cfo-sign input { border: none; border-bottom: 2px solid #2d4b62; background: transparent; font-family: 'Courier New', monospace; font-size: 15px; padding: 4px 8px; width: 180px; }
+    .cfo-sign input:focus { outline: none; border-bottom-color: #0b2a3b; }
+    .sign-date { font-size: 13px; color: #1f3f55; }
+
+    /* Additional page content to fill space */
+    .payslip-footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #dce3ec;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #5f7489;
+    }
+    .payslip-footer .left { text-align: left; }
+    .payslip-footer .right { text-align: right; }
+
+    .template-minimal .payslip-container { border-color: #888; border-width: 2px; background: #fefefe; }
+    .template-minimal .company { font-size: 28px; color: #111; }
+    .template-modern .payslip-container { border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.06); background: #ffffff; border-radius: 8px; }
+    .template-modern .company { color: #1a4d6e; font-weight: 300; letter-spacing: 2px; }
+    .template-modern .payslip-table th, .template-modern .deduction-table th { background: #1a4d6e; color: white; }
+    .template-classic .payslip-container { border: 3px double #2c3e50; background: #f9fbfd; }
+    .template-classic .company { font-family: 'Times New Roman', serif; font-size: 26px; color: #1a2a3a; }
+    .template-classic .payslip-table th, .template-classic .deduction-table th { background: #e8edf4; font-family: 'Times New Roman', serif; }
+
+    .batch-progress {
+      background: #f0f4fa;
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin: 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .batch-progress .bar {
+      flex: 1;
+      height: 6px;
+      background: #d0dae6;
+      border-radius: 6px;
+      overflow: hidden;
+      min-width: 100px;
+    }
+    .batch-progress .bar .fill { height: 100%; background: #1d6f4a; transition: width 0.3s; width: 0%; }
+    .batch-progress .info { font-size: 13px; color: #1f3f55; }
+
+    /* PRINT STYLES - FULL PAGE PAYSLIP */
+    @media print {
+      /* Reset all margins and padding */
+      @page {
+        margin: 0.5in;
+        size: A4;
+      }
+      
+      /* Hide everything except the payslip container */
+      body * {
+        visibility: hidden !important;
+      }
+      body, .app-wrapper, .preview-card, .payslip-wrapper {
+        visibility: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: 100vh !important;
+      }
+      .payslip-container {
+        visibility: visible !important;
+        border: 1px solid #555 !important;
+        background: white !important;
+        border-radius: 0 !important;
+        padding: 0.4in !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: 100vh !important;
+        height: 100% !important;
+        page-break-after: always;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+      .payslip-container * {
+        visibility: visible !important;
+      }
+      .cfo-sign input {
+        border-bottom: 2px solid #000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      /* Hide all UI elements */
+      .top-bar, .form-card, .preview-toolbar, .btn-group, 
+      .stats-bar, .batch-progress, .pagination, .upload-area,
+      .employee-list, .form-actions, .grid-2 > *:not(.preview-card) {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      .grid-2 {
+        display: block !important;
+      }
+      .preview-card {
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      /* Ensure tables stretch */
+      .payslip-table, .deduction-table {
+        width: 100% !important;
+      }
+      .payslip-footer {
+        margin-top: auto !important;
+        padding-top: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper" id="app">
+  <div class="top-bar">
+    <h1>D&S Holdings <span>bulk payslip generator</span></h1>
+    <div class="btn-group">
+      <button class="btn btn-success" id="batchPrintBtn">📄 Batch Print</button>
+      <button class="btn btn-primary" id="printPdfBtn">🖨️ Print / PDF</button>
+      <button class="btn btn-outline" id="exportDataBtn">📤 Export Data</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card"><div class="label">Total Employees</div><div class="value" id="totalCount">1</div></div>
+    <div class="stat-card"><div class="label">Total Gross</div><div class="value" id="totalGross">$165.00</div></div>
+    <div class="stat-card"><div class="label">Total Net</div><div class="value" id="totalNet">$165.00</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="form-card">
+      <h3>🧑‍💼 Employee Data</h3>
+      
+      <div class="upload-area" id="uploadArea">
+        <div class="icon">📂</div>
+        <div><strong>Upload XLSX / XLS / CSV</strong></div>
+        <div class="hint">Click to select or drag & drop</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+      </div>
+
+      <div id="batchProgress" class="batch-progress" style="display:none;">
+        <span class="info" id="progressText">Processing...</span>
+        <div class="bar"><div class="fill" id="progressFill"></div></div>
+      </div>
+
+      <div class="form-group"><label>Full name</label><input type="text" id="empName" value="Nothando Sibanda"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Emp ID</label><input type="text" id="empId" value="21-086211F21"></div>
+        <div class="form-group"><label>Department</label><input type="text" id="empDept" value="Spitz"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Gender</label><input type="text" id="empGender" value="F"></div>
+        <div class="form-group"><label>Month</label><input type="text" id="empMonth" value="Jan"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Payment Date</label><input type="text" id="payDate" value="05/02/26"></div>
+        <div class="form-group"><label>Receive Date</label><input type="text" id="receiveDate"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Bank Name</label><input type="text" id="bankName" value="N/A"></div>
+        <div class="form-group"><label>A/C #</label><input type="text" id="acctNum" value="N/A"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Basic</label><input type="number" id="basicSal" value="150" step="0.01"></div>
+        <div class="form-group"><label>Allowance</label><input type="number" id="specAllow" value="15" step="0.01"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Bonus</label><input type="number" id="bonus" value="0" step="0.01"></div>
+        <div class="form-group"><label>Overtime</label><input type="number" id="overtime" value="0" step="0.01"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Deductions</label><input type="number" id="deductions" value="0" step="0.01"></div>
+        <div class="form-group"><label>Tax (%)</label><input type="number" id="taxRate" value="0" step="0.1"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="updatePreviewBtn">⟳ Update</button>
+        <button class="btn btn-success" id="saveEmployeeBtn">💾 Save</button>
+        <button class="btn btn-danger" id="deleteEmployeeBtn">🗑️ Delete</button>
+      </div>
+
+      <div class="employee-list">
+        <h4>📋 Employees (<span id="listCount">1</span>)</h4>
+        <div id="employeeListContainer"></div>
+      </div>
+    </div>
+
+    <div class="preview-card">
+      <div class="preview-toolbar">
+        <div class="left">
+          <span style="font-size:13px; color:#2b4b62;">Template:</span>
+          <select id="templateSelect">
+            <option value="default">Default</option>
+            <option value="minimal">Minimal</option>
+            <option value="modern">Modern</option>
+            <option value="classic">Classic</option>
+          </select>
+          <span class="pagination">
+            <button class="btn btn-sm btn-outline" id="prevEmp">◀</button>
+            <span id="empCounter">1 / 1</span>
+            <button class="btn btn-sm btn-outline" id="nextEmp">▶</button>
+          </span>
+        </div>
+        <span style="font-size:13px; color:#2b4b62;">⬇️ PDF ready</span>
+      </div>
+
+      <div class="payslip-wrapper" id="payslipWrapper">
+        <div class="payslip-container" id="payslipContainer">
+          <div>
+            <div class="payslip-header">
+              <div class="company">D&S Holdings</div>
+              <div class="emp-meta" id="metaDisplay"></div>
+            </div>
+            <div class="table-wrap">
+              <table class="payslip-table">
+                <thead><tr><th>Earnings</th><th>Amount</th></tr></thead>
+                <tbody id="earningsBody">
+                  <tr><td>Basic</td><td class="amt" id="displayBasic">$0.00</td></tr>
+                  <tr><td>Allowance(Housing , Airtime,Transport etc)</td><td class="amt" id="displaySpec">$0.00</td></tr>
+                  <tr><td>Bonus</td><td class="amt" id="displayBonus">$0.00</td></tr>
+                  <tr><td>Overtime</td><td class="amt" id="displayOvertime">$0.00</td></tr>
+                  <tr><td>Gross Salary</td><td class="amt" id="displayGross">$0.00</td></tr>
+                  <tr><td>Deductions</td><td class="amt" id="displayDeductions">$0.00</td></tr>
+                  <tr><td>Tax</td><td class="amt" id="displayTax">$0.00</td></tr>
+                  <tr class="total-row"><td>Net Salary</td><td class="amt" id="displayNet">$0.00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="nb-note">NB: This pay slip is only for the intended recipient</div>
+            <div class="cfo-section">
+              <div class="cfo-sign">
+                <span style="font-weight:600;">CFO Signature</span>
+                <input type="text" id="cfoSignatureInput" placeholder="Sign here" value="S.Nkomo">
+                <span class="sign-date" id="signDateDisplay"></span>
+              </div>
+              <div style="font-size:13px; color:#1f3f55;">Authorised</div>
+            </div>
+          </div>
+          <div class="payslip-footer">
+            <div class="left">Generated: <span id="generatedDate"></span></div>
+            <div class="right">Page 1 of 1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ----- DATA STORE -----
+  let employees = [];
+  let currentIndex = 0;
+  let nextId = 1;
+
+  // Default employee
+  function createDefaultEmp() {
+    return {
+      id: 'EMP-001',
+      name: 'Nothando Sibanda',
+      dept: 'Spitz',
+      gender: 'F',
+      month: 'Jan',
+      payDate: '05/02/26',
+      receiveDate: '',
+      bank: 'N/A',
+      acct: 'N/A',
+      basic: 150,
+      allowance: 15,
+      bonus: 0,
+      overtime: 0,
+      deductions: 0,
+      taxRate: 0
+    };
+  }
+
+  employees.push(createDefaultEmp());
+
+  // DOM refs
+  const $ = id => document.getElementById(id);
+  const metaDisplay = $('metaDisplay');
+  const displayBasic = $('displayBasic');
+  const displaySpec = $('displaySpec');
+  const displayBonus = $('displayBonus');
+  const displayOvertime = $('displayOvertime');
+  const displayGross = $('displayGross');
+  const displayDeductions = $('displayDeductions');
+  const displayTax = $('displayTax');
+  const displayNet = $('displayNet');
+  const payslipWrapper = $('payslipWrapper');
+  const empListContainer = $('employeeListContainer');
+
+  const empName = $('empName');
+  const empId = $('empId');
+  const empDept = $('empDept');
+  const empGender = $('empGender');
+  const empMonth = $('empMonth');
+  const payDate = $('payDate');
+  const receiveDate = $('receiveDate');
+  const bankName = $('bankName');
+  const acctNum = $('acctNum');
+  const basicSal = $('basicSal');
+  const specAllow = $('specAllow');
+  const bonus = $('bonus');
+  const overtime = $('overtime');
+  const deductions = $('deductions');
+  const taxRate = $('taxRate');
+  const cfoInput = $('cfoSignatureInput');
+  const signDateDisplay = $('signDateDisplay');
+  const templateSelect = $('templateSelect');
+  const totalCount = $('totalCount');
+  const totalGross = $('totalGross');
+  const totalNet = $('totalNet');
+  const listCount = $('listCount');
+  const empCounter = $('empCounter');
+  const generatedDate = $('generatedDate');
+
+  // Set generated date
+  const now = new Date();
+  generatedDate.textContent = now.toLocaleString();
+
+  // ---- CALCULATIONS ----
+  function calculate(emp) {
+    const basic = parseFloat(emp.basic) || 0;
+    const allowance = parseFloat(emp.allowance) || 0;
+    const bonus = parseFloat(emp.bonus) || 0;
+    const overtime = parseFloat(emp.overtime) || 0;
+    const deductions = parseFloat(emp.deductions) || 0;
+    const taxRate = parseFloat(emp.taxRate) || 0;
+    
+    const gross = basic + allowance + bonus + overtime;
+    const tax = gross * (taxRate / 100);
+    const net = gross - deductions - tax;
+    return { gross, tax, net, basic, allowance, bonus, overtime, deductions };
+  }
+
+  // ---- RENDER PREVIEW ----
+  function renderPreview(emp) {
+    if (!emp) return;
+    const calc = calculate(emp);
+    
+    metaDisplay.innerHTML = `
+      <div>Emp ID: ${emp.id}</div>
+      <div>Employee Name: ${emp.name}</div>
+      <div>Department: ${emp.dept}</div>
+      <div>Gender: ${emp.gender}</div>
+      <div>Bank Name: ${emp.bank}</div>
+      <div>A/C#: ${emp.acct}</div>
+      <div>Month: ${emp.month}</div>
+      <div>Payment Date: ${emp.payDate}</div>
+      <div>Receive Date: ${emp.receiveDate || ''}</div>
+    `;
+    
+    displayBasic.textContent = `$${calc.basic.toFixed(2)}`;
+    displaySpec.textContent = `$${calc.allowance.toFixed(2)}`;
+    displayBonus.textContent = `$${calc.bonus.toFixed(2)}`;
+    displayOvertime.textContent = `$${calc.overtime.toFixed(2)}`;
+    displayGross.textContent = `$${calc.gross.toFixed(2)}`;
+    displayDeductions.textContent = `$${calc.deductions.toFixed(2)}`;
+    displayTax.textContent = `$${calc.tax.toFixed(2)}`;
+    displayNet.textContent = `$${calc.net.toFixed(2)}`;
+    
+    const today = new Date();
+    signDateDisplay.textContent = today.toISOString().slice(0,10);
+    
+    updateStats();
+  }
+
+  // ---- UPDATE STATS ----
+  function updateStats() {
+    totalCount.textContent = employees.length;
+    listCount.textContent = employees.length;
+    let grossSum = 0, netSum = 0;
+    employees.forEach(e => {
+      const c = calculate(e);
+      grossSum += c.gross;
+      netSum += c.net;
+    });
+    totalGross.textContent = `$${grossSum.toFixed(2)}`;
+    totalNet.textContent = `$${netSum.toFixed(2)}`;
+    empCounter.textContent = `${employees.length > 0 ? currentIndex + 1 : 0} / ${employees.length}`;
+    renderEmployeeList();
+  }
+
+  // ---- LOAD EMPLOYEE ----
+  function loadEmployee(index) {
+    if (employees.length === 0) {
+      employees.push(createDefaultEmp());
+      index = 0;
+    }
+    if (index < 0) index = 0;
+    if (index >= employees.length) index = employees.length - 1;
+    currentIndex = index;
+    const emp = employees[currentIndex];
+    
+    empName.value = emp.name || '';
+    empId.value = emp.id || '';
+    empDept.value = emp.dept || '';
+    empGender.value = emp.gender || '';
+    empMonth.value = emp.month || '';
+    payDate.value = emp.payDate || '';
+    receiveDate.value = emp.receiveDate || '';
+    bankName.value = emp.bank || '';
+    acctNum.value = emp.acct || '';
+    basicSal.value = emp.basic || 0;
+    specAllow.value = emp.allowance || 0;
+    bonus.value = emp.bonus || 0;
+    overtime.value = emp.overtime || 0;
+    deductions.value = emp.deductions || 0;
+    taxRate.value = emp.taxRate || 0;
+    
+    renderPreview(emp);
+  }
+
+  // ---- SAVE CURRENT ----
+  function saveCurrent() {
+    const emp = {
+      id: empId.value.trim() || `EMP-${String(nextId++).padStart(3,'0')}`,
+      name: empName.value.trim() || 'Unnamed',
+      dept: empDept.value.trim() || 'N/A',
+      gender: empGender.value.trim() || 'N/A',
+      month: empMonth.value.trim() || 'N/A',
+      payDate: payDate.value.trim() || 'N/A',
+      receiveDate: receiveDate.value.trim() || '',
+      bank: bankName.value.trim() || 'N/A',
+      acct: acctNum.value.trim() || 'N/A',
+      basic: parseFloat(basicSal.value) || 0,
+      allowance: parseFloat(specAllow.value) || 0,
+      bonus: parseFloat(bonus.value) || 0,
+      overtime: parseFloat(overtime.value) || 0,
+      deductions: parseFloat(deductions.value) || 0,
+      taxRate: parseFloat(taxRate.value) || 0
+    };
+    
+    const existingIdx = employees.findIndex(e => e.id === emp.id && e.id !== '');
+    if (existingIdx >= 0) {
+      employees[existingIdx] = emp;
+      currentIndex = existingIdx;
+    } else {
+      employees.push(emp);
+      currentIndex = employees.length - 1;
+    }
+    renderPreview(emp);
+    updateStats();
+  }
+
+  // ---- DELETE CURRENT ----
+  function deleteCurrent() {
+    if (employees.length <= 1) {
+      alert('Cannot delete the last employee.');
+      return;
+    }
+    if (!confirm(`Delete "${employees[currentIndex].name}"?`)) return;
+    employees.splice(currentIndex, 1);
+    if (currentIndex >= employees.length) currentIndex = employees.length - 1;
+    loadEmployee(currentIndex);
+    updateStats();
+  }
+
+  // ---- RENDER EMPLOYEE LIST ----
+  function renderEmployeeList() {
+    empListContainer.innerHTML = '';
+    employees.forEach((emp, idx) => {
+      const div = document.createElement('div');
+      div.className = 'emp-item' + (idx === currentIndex ? ' selected' : '');
+      div.innerHTML = `<span>${emp.name} (${emp.id})</span><button data-idx="${idx}">✕</button>`;
+      const btn = div.querySelector('button');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (employees.length <= 1) { alert('Cannot delete the last employee.'); return; }
+        if (!confirm(`Delete "${emp.name}"?`)) return;
+        employees.splice(idx, 1);
+        if (currentIndex >= employees.length) currentIndex = employees.length - 1;
+        loadEmployee(currentIndex);
+        updateStats();
+      });
+      div.addEventListener('click', () => { loadEmployee(idx); });
+      empListContainer.appendChild(div);
+    });
+  }
+
+  // ---- BULK IMPORT ----
+  function handleFile(file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(firstSheet);
+        
+        if (json.length === 0) { alert('No data found in file.'); return; }
+        
+        const progress = $('batchProgress');
+        progress.style.display = 'flex';
+        const fill = $('progressFill');
+        const text = $('progressText');
+        
+        let imported = 0;
+        json.forEach((row, i) => {
+          const get = (key) => {
+            const keys = Object.keys(row);
+            const found = keys.find(k => k.toLowerCase().trim() === key.toLowerCase().trim());
+            return found ? row[found] : undefined;
+          };
+          
+          const emp = {
+            id: get('id') || get('employee id') || get('emp id') || `EMP-${String(nextId++).padStart(3,'0')}`,
+            name: get('name') || get('employee name') || get('full name') || 'Unnamed',
+            dept: get('dept') || get('department') || 'N/A',
+            gender: get('gender') || 'N/A',
+            month: get('month') || 'Jan',
+            payDate: get('pay date') || get('payment date') || 'N/A',
+            receiveDate: get('receive date') || '',
+            bank: get('bank') || get('bank name') || 'N/A',
+            acct: get('account') || get('acct') || get('a/c') || 'N/A',
+            basic: parseFloat(get('basic')) || 0,
+            allowance: parseFloat(get('allowance')) || parseFloat(get('special allowance')) || 0,
+            bonus: parseFloat(get('bonus')) || 0,
+            overtime: parseFloat(get('overtime')) || 0,
+            deductions: parseFloat(get('deductions')) || 0,
+            taxRate: parseFloat(get('tax')) || parseFloat(get('tax rate')) || 0
+          };
+          
+          const existing = employees.findIndex(e => e.id === emp.id);
+          if (existing >= 0) {
+            employees[existing] = emp;
+          } else {
+            employees.push(emp);
+          }
+          imported++;
+          
+          const pct = ((i + 1) / json.length * 100);
+          fill.style.width = pct + '%';
+          text.textContent = `Importing ${i+1}/${json.length}...`;
+        });
+        
+        setTimeout(() => {
+          progress.style.display = 'none';
+          fill.style.width = '0%';
+          currentIndex = 0;
+          loadEmployee(0);
+          updateStats();
+          alert(`✅ Imported ${imported} employees successfully!`);
+        }, 500);
+        
+      } catch(err) {
+        alert('Error reading file: ' + err.message);
+        $('batchProgress').style.display = 'none';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // ---- BATCH PRINT ----
+  function batchPrint() {
+    if (employees.length === 0) { alert('No employees to print.'); return; }
+    const savedIdx = currentIndex;
+    let idx = 0;
+    function printNext() {
+      if (idx >= employees.length) {
+        loadEmployee(savedIdx);
+        return;
+      }
+      loadEmployee(idx);
+      setTimeout(() => {
+        window.print();
+        idx++;
+        setTimeout(printNext, 500);
+      }, 300);
+    }
+    printNext();
+  }
+
+  // ---- EXPORT DATA ----
+  function exportData() {
+    if (employees.length === 0) { alert('No data to export.'); return; }
+    const data = employees.map(e => ({
+      'ID': e.id,
+      'Name': e.name,
+      'Department': e.dept,
+      'Gender': e.gender,
+      'Month': e.month,
+      'Pay Date': e.payDate,
+      'Receive Date': e.receiveDate,
+      'Bank': e.bank,
+      'Account': e.acct,
+      'Basic': e.basic,
+      'Allowance': e.allowance,
+      'Bonus': e.bonus,
+      'Overtime': e.overtime,
+      'Deductions': e.deductions,
+      'Tax Rate %': e.taxRate,
+      'Gross': calculate(e).gross,
+      'Net': calculate(e).net
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Payslips');
+    XLSX.writeFile(wb, `payslips_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  // ---- TEMPLATE ----
+  function applyTemplate(template) {
+    payslipWrapper.className = 'payslip-wrapper';
+    if (template && template !== 'default') {
+      payslipWrapper.classList.add('template-' + template);
+    }
+  }
+
+  // ---- EVENT BINDING ----
+  $('updatePreviewBtn').addEventListener('click', saveCurrent);
+  $('saveEmployeeBtn').addEventListener('click', saveCurrent);
+  $('deleteEmployeeBtn').addEventListener('click', deleteCurrent);
+  $('prevEmp').addEventListener('click', () => loadEmployee(currentIndex - 1));
+  $('nextEmp').addEventListener('click', () => loadEmployee(currentIndex + 1));
+  
+  $('printPdfBtn').addEventListener('click', () => window.print());
+  $('batchPrintBtn').addEventListener('click', batchPrint);
+  $('exportDataBtn').addEventListener('click', exportData);
+  
+  templateSelect.addEventListener('change', function() {
+    applyTemplate(this.value);
+  });
+
+  // File upload
+  const uploadArea = $('uploadArea');
+  const fileInput = $('fileInput');
+  uploadArea.addEventListener('click', () => fileInput.click());
+  uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.style.borderColor = '#1d6f4a'; });
+  uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = '#cbd5e1'; });
+  uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#cbd5e1';
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', function(e) {
+    if (this.files.length) handleFile(this.files[0]);
+    this.value = '';
+  });
+
+  // Auto-update on input change
+  const inputs = [empName, empId, empDept, empGender, empMonth, payDate, receiveDate, bankName, acctNum, basicSal, specAllow, bonus, overtime, deductions, taxRate];
+  inputs.forEach(inp => inp.addEventListener('input', () => {
+    const emp = {
+      id: empId.value.trim() || 'N/A',
+      name: empName.value.trim() || 'Unnamed',
+      dept: empDept.value.trim() || 'N/A',
+      gender: empGender.value.trim() || 'N/A',
+      month: empMonth.value.trim() || 'N/A',
+      payDate: payDate.value.trim() || 'N/A',
+      receiveDate: receiveDate.value.trim() || '',
+      bank: bankName.value.trim() || 'N/A',
+      acct: acctNum.value.trim() || 'N/A',
+      basic: parseFloat(basicSal.value) || 0,
+      allowance: parseFloat(specAllow.value) || 0,
+      bonus: parseFloat(bonus.value) || 0,
+      overtime: parseFloat(overtime.value) || 0,
+      deductions: parseFloat(deductions.value) || 0,
+      taxRate: parseFloat(taxRate.value) || 0
+    };
+    renderPreview(emp);
+  }));
+
+  // CFO signature date
+  cfoInput.value = 'S.Nkomo';
+
+  // INIT
+  loadEmployee(0);
+  applyTemplate('default');
+  updateStats();
+})();
+</script>
+</body>
+</html>
