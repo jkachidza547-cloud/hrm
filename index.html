@@ -3,863 +3,2745 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>D&S Holdings · Bulk Payslip Generator</title>
+  <title>D&S Holdings · Payroll Management System | Delintel Analytics</title>
+  <!-- Tailwind CSS for modern responsive layout & styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for XLSX/CSV Bulk Import & Export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- html2pdf.js for direct one-click PDF downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { box-sizing: border-box; }
     body {
       background: #eef2f7;
       font-family: 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif;
-      padding: 20px;
       color: #1e2a3a;
-    }
-    .app-wrapper { max-width: 1600px; margin: 0 auto; }
-    .top-bar {
-      background: white;
-      padding: 16px 28px;
-      border-radius: 40px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-      margin-bottom: 24px;
+      min-height: 100vh;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
     }
-    .top-bar h1 { font-weight: 600; font-size: 22px; color: #0b2a3b; }
-    .top-bar h1 span { font-weight: 400; color: #3e5a70; font-size: 16px; margin-left: 12px; }
-    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Core Pill & Card Design System (Retained & Enhanced) */
+    .pill-input {
+      width: 100%;
+      padding: 9px 15px;
+      border: 1px solid #d0dae6;
+      border-radius: 60px;
+      font-size: 13.5px;
+      background: #fbfdff;
+      color: #1e2a3a;
+      transition: all 0.15s ease;
+    }
+    .pill-input:focus {
+      outline: none;
+      border-color: #2b6c8f;
+      box-shadow: 0 0 0 3px rgba(33, 109, 153, 0.15);
+      background: #ffffff;
+    }
     .btn {
-      background: white;
       border: 1px solid #cbd5e1;
-      padding: 8px 20px;
+      padding: 8px 18px;
       border-radius: 40px;
       font-weight: 500;
-      font-size: 14px;
+      font-size: 13.5px;
       color: #1e3a4f;
       cursor: pointer;
-      transition: 0.15s;
+      transition: all 0.15s ease;
       background: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #e9eef5; }
+    .btn-primary { background: #1b3b4f; border-color: #1b3b4f; color: #ffffff; }
+    .btn-primary:hover { background: #0f2c3d; }
+    .btn-success { background: #1d6f4a; border-color: #1d6f4a; color: #ffffff; }
+    .btn-success:hover { background: #145a3a; }
+    .btn-danger { background: #b13e3e; border-color: #b13e3e; color: #ffffff; }
+    .btn-danger:hover { background: #8f2f2f; }
+    .btn-amber { background: #b45309; border-color: #b45309; color: #ffffff; }
+    .btn-amber:hover { background: #92400e; }
+    .btn-sm { padding: 5px 13px; font-size: 12px; }
+
+    /* Navigation Tabs */
+    .nav-tab {
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
-    .btn-primary { background: #1b3b4f; border-color: #1b3b4f; color: white; }
-    .btn-primary:hover { background: #0f2c3d; }
-    .btn-success { background: #1d6f4a; border-color: #1d6f4a; color: white; }
-    .btn-success:hover { background: #145a3a; }
-    .btn-danger { background: #b13e3e; border-color: #b13e3e; color: white; }
-    .btn-danger:hover { background: #8f2f2f; }
-    .btn-outline { background: transparent; }
-    .btn-outline:hover { background: #e9eef5; }
-    .btn-sm { padding: 5px 14px; font-size: 12px; }
+    .nav-tab:hover { background: #f1f5f9; color: #0f172a; }
+    .nav-tab.active {
+      background: #1b3b4f;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(27, 59, 79, 0.22);
+    }
 
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .stat-card {
-      background: white;
-      padding: 14px 20px;
-      border-radius: 16px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-    }
-    .stat-card .label { font-size: 12px; color: #5f7489; text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-card .value { font-size: 24px; font-weight: 600; color: #1b3b4f; }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 24px;
-    }
-    @media (max-width: 1024px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    .form-card {
-      background: white;
-      border-radius: 24px;
-      padding: 24px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
-      max-height: 85vh;
-      overflow-y: auto;
-    }
-    .form-card h3 { font-weight: 600; font-size: 18px; margin-bottom: 18px; color: #1f3f55; }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 13px; font-weight: 500; color: #2d4b62; margin-bottom: 4px; }
-    .form-group input, .form-group select {
-      width: 100%;
-      padding: 10px 14px;
-      border: 1px solid #d0dae6;
-      border-radius: 60px;
-      font-size: 14px;
-      background: #fbfdff;
-    }
-    .form-group input:focus, .form-group select:focus {
-      outline: none;
-      border-color: #2b6c8f;
-      box-shadow: 0 0 0 3px rgba(33, 109, 153, 0.15);
-    }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-
-    .upload-area {
-      border: 2px dashed #cbd5e1;
-      border-radius: 16px;
-      padding: 24px;
-      text-align: center;
-      margin: 12px 0 16px;
-      background: #f8fafc;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .upload-area:hover { background: #f0f4fa; border-color: #8fa8c0; }
-    .upload-area input { display: none; }
-    .upload-area .icon { font-size: 32px; }
-    .upload-area .hint { font-size: 13px; color: #5f7489; margin-top: 6px; }
-
-    .employee-list { margin-top: 20px; border-top: 1px solid #dfe6ef; padding-top: 16px; max-height: 300px; overflow-y: auto; }
-    .employee-list h4 { font-size: 14px; font-weight: 600; color: #1f3f55; margin-bottom: 10px; }
-    .emp-item {
-      background: #f4f8fe;
-      border-radius: 60px;
-      padding: 6px 14px 6px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .emp-item:hover { background: #e3ebf5; }
-    .emp-item button { background: transparent; border: none; color: #8d2e3c; font-weight: 600; cursor: pointer; font-size: 16px; padding: 0 6px; }
-    .emp-item .selected { background: #d4e2f0; }
-
-    .preview-card {
-      background: white;
-      border-radius: 24px;
-      padding: 16px 20px 20px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.04);
-    }
-    .preview-toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 0 14px;
-      border-bottom: 1px solid #e9edf3;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .preview-toolbar .left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .preview-toolbar select { padding: 6px 14px; border-radius: 60px; border: 1px solid #cbd5e1; font-size: 13px; background: white; }
-    .pagination { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-
+    /* Payslip Styling & 4 Templates */
     .payslip-container {
       font-family: 'Courier New', Courier, monospace;
       background: #fafcff;
       border: 1px solid #c2d0de;
       border-radius: 16px;
-      padding: 24px;
+      padding: 26px;
       transition: 0.2s;
       position: relative;
-      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 560px;
     }
-    .payslip-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px dashed #b0bec5; padding-bottom: 10px; }
-    .company { font-size: 24px; font-weight: 700; color: #0b2b40; }
-    .emp-meta { text-align: right; font-size: 13px; line-height: 1.6; color: #1e2b3c; }
-    .emp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; background: #f2f5f9; padding: 10px 14px; border-radius: 10px; margin-bottom: 18px; font-size: 13px; border: 1px solid #dce3ec; }
-    .emp-grid .label { font-weight: 600; color: #1f3a4b; min-width: 75px; }
-    .table-wrap { overflow-x: auto; margin: 10px 0 6px; }
-    .payslip-table, .deduction-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; border: 1px solid #bdc9d6; }
-    .payslip-table th, .deduction-table th { background: #e2e8f0; color: #1f3a4b; font-weight: 600; padding: 8px 6px; text-align: left; border: 1px solid #b0bec5; }
-    .payslip-table td, .deduction-table td { padding: 8px 6px; border: 1px solid #b0bec5; }
-    .amt { text-align: right; padding-right: 12px; font-family: 'Courier New', monospace; }
-    .total-row { background: #eef2f7; font-weight: 600; }
-    .nb-note { margin-top: 18px; font-size: 12px; color: #334e68; background: #f0f4fa; padding: 8px 14px; border-radius: 30px; border-left: 4px solid #7f8fa4; font-style: italic; }
-    .cfo-section { margin-top: 18px; border-top: 1px dashed #adbccb; padding-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .cfo-sign { display: flex; align-items: center; gap: 14px; font-size: 14px; font-family: 'Courier New', monospace; }
-    .cfo-sign input { border: none; border-bottom: 2px solid #2d4b62; background: transparent; font-family: 'Courier New', monospace; font-size: 15px; padding: 4px 8px; width: 180px; }
-    .cfo-sign input:focus { outline: none; border-bottom-color: #0b2a3b; }
-    .sign-date { font-size: 13px; color: #1f3f55; }
-
-    /* Additional page content to fill space */
-    .payslip-footer {
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1px solid #dce3ec;
+    .payslip-header {
       display: flex;
       justify-content: space-between;
-      font-size: 11px;
-      color: #5f7489;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      border-bottom: 1px dashed #b0bec5;
+      padding-bottom: 12px;
+      gap: 12px;
     }
-    .payslip-footer .left { text-align: left; }
-    .payslip-footer .right { text-align: right; }
-
-    .template-minimal .payslip-container { border-color: #888; border-width: 2px; background: #fefefe; }
-    .template-minimal .company { font-size: 28px; color: #111; }
-    .template-modern .payslip-container { border: none; box-shadow: 0 4px 16px rgba(0,0,0,0.06); background: #ffffff; border-radius: 8px; }
-    .template-modern .company { color: #1a4d6e; font-weight: 300; letter-spacing: 2px; }
-    .template-modern .payslip-table th, .template-modern .deduction-table th { background: #1a4d6e; color: white; }
-    .template-classic .payslip-container { border: 3px double #2c3e50; background: #f9fbfd; }
-    .template-classic .company { font-family: 'Times New Roman', serif; font-size: 26px; color: #1a2a3a; }
-    .template-classic .payslip-table th, .template-classic .deduction-table th { background: #e8edf4; font-family: 'Times New Roman', serif; }
-
-    .batch-progress {
+    .company-title { font-size: 24px; font-weight: 700; color: #0b2b40; }
+    .emp-meta { text-align: right; font-size: 12.5px; line-height: 1.55; color: #1e2b3c; }
+    .payslip-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #ffffff;
+      border: 1px solid #bdc9d6;
+    }
+    .payslip-table th {
+      background: #e2e8f0;
+      color: #1f3a4b;
+      font-weight: 600;
+      padding: 8px 10px;
+      text-align: left;
+      border: 1px solid #b0bec5;
+    }
+    .payslip-table td {
+      padding: 7px 10px;
+      border: 1px solid #b0bec5;
+    }
+    .amt { text-align: right; padding-right: 12px; font-family: 'Courier New', monospace; }
+    .total-row { background: #eef2f7; font-weight: 700; font-size: 14px; }
+    .subtotal-row { background: #f8fafc; font-weight: 600; }
+    .nb-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #334e68;
       background: #f0f4fa;
-      border-radius: 12px;
-      padding: 12px 18px;
-      margin: 12px 0;
+      padding: 8px 14px;
+      border-radius: 30px;
+      border-left: 4px solid #7f8fa4;
+      font-style: italic;
+    }
+    .cfo-section {
+      margin-top: 16px;
+      border-top: 1px dashed #adbccb;
+      padding-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .cfo-sign {
       display: flex;
       align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13.5px;
+      font-family: 'Courier New', monospace;
     }
-    .batch-progress .bar {
-      flex: 1;
-      height: 6px;
-      background: #d0dae6;
-      border-radius: 6px;
-      overflow: hidden;
-      min-width: 100px;
+    .cfo-sign input {
+      border: none;
+      border-bottom: 2px solid #2d4b62;
+      background: transparent;
+      font-family: 'Courier New', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 3px 8px;
+      width: 170px;
+      color: #0b2b40;
     }
-    .batch-progress .bar .fill { height: 100%; background: #1d6f4a; transition: width 0.3s; width: 0%; }
-    .batch-progress .info { font-size: 13px; color: #1f3f55; }
+    .cfo-sign input:focus { outline: none; border-bottom-color: #0b2a3b; }
 
-    /* PRINT STYLES - FULL PAGE PAYSLIP */
+    /* Template Overrides */
+    .template-minimal .payslip-container { border-color: #64748b; border-width: 2px; background: #ffffff; border-radius: 4px; }
+    .template-minimal .company-title { font-size: 26px; color: #0f172a; letter-spacing: 0.5px; }
+    .template-minimal .payslip-table th { background: #f1f5f9; color: #0f172a; }
+
+    .template-modern .payslip-container { border: 1px solid #cbd5e1; box-shadow: 0 4px 16px rgba(0,0,0,0.05); background: #ffffff; border-radius: 12px; font-family: 'Inter', sans-serif; }
+    .template-modern .company-title { color: #1a4d6e; font-weight: 600; letter-spacing: 1px; }
+    .template-modern .payslip-table th { background: #1a4d6e; color: #ffffff; border-color: #1a4d6e; }
+
+    .template-classic .payslip-container { border: 3px double #2c3e50; background: #fcfdfe; border-radius: 0; font-family: 'Times New Roman', Georgia, serif; }
+    .template-classic .company-title { font-family: 'Times New Roman', serif; font-size: 27px; color: #1a2a3a; }
+    .template-classic .payslip-table th { background: #e8edf4; font-family: 'Times New Roman', serif; }
+
+    /* Formal Management Report Styling */
+    .report-sheet {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 28px;
+      color: #1e293b;
+    }
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 14px;
+    }
+    .report-table th {
+      background: #1b3b4f;
+      color: #ffffff;
+      padding: 8px 8px;
+      text-align: left;
+      border: 1px solid #1b3b4f;
+      font-weight: 600;
+    }
+    .report-table td {
+      padding: 7px 8px;
+      border: 1px solid #cbd5e1;
+    }
+    .report-table tr:nth-child(even) td { background: #f8fafc; }
+    .report-table tr.grand-total td {
+      background: #e2e8f0;
+      font-weight: 700;
+      border-top: 2px solid #1b3b4f;
+      border-bottom: 2px solid #1b3b4f;
+    }
+
+    /* Batch Print Sheet Page Break */
+    .batch-payslip-page {
+      page-break-after: always;
+      break-after: page;
+      margin-bottom: 24px;
+    }
+    .batch-payslip-page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* PRINT MEDIA RULES FOR CRISP PDF / PRINTER OUTPUT */
     @media print {
-      /* Reset all margins and padding */
       @page {
-        margin: 0.5in;
+        margin: 0.4in;
         size: A4;
       }
-      
-      /* Hide everything except the payslip container */
-      body * {
-        visibility: hidden !important;
-      }
-      body, .app-wrapper, .preview-card, .payslip-wrapper {
-        visibility: visible !important;
-        margin: 0 !important;
+      body {
+        background: #ffffff !important;
         padding: 0 !important;
-        background: white !important;
+        margin: 0 !important;
+      }
+      .no-print, header, nav, .app-global-footer, .toast-container, .modal-backdrop {
+        display: none !important;
+      }
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-target-active {
+        display: block !important;
+        width: 100% !important;
         box-shadow: none !important;
         border: none !important;
-        max-width: 100% !important;
-        width: 100% !important;
-        min-height: 100vh !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
       .payslip-container {
-        visibility: visible !important;
-        border: 1px solid #555 !important;
-        background: white !important;
+        border: 1.5px solid #334155 !important;
         border-radius: 0 !important;
-        padding: 0.4in !important;
-        margin: 0 auto !important;
-        max-width: 100% !important;
-        width: 100% !important;
-        min-height: 100vh !important;
-        height: 100% !important;
-        page-break-after: always;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: space-between !important;
-      }
-      .payslip-container * {
-        visibility: visible !important;
-      }
-      .cfo-sign input {
-        border-bottom: 2px solid #000 !important;
+        min-height: 94vh !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      /* Hide all UI elements */
-      .top-bar, .form-card, .preview-toolbar, .btn-group, 
-      .stats-bar, .batch-progress, .pagination, .upload-area,
-      .employee-list, .form-actions, .grid-2 > *:not(.preview-card) {
-        display: none !important;
-        visibility: hidden !important;
-      }
-      .grid-2 {
-        display: block !important;
-      }
-      .preview-card {
-        padding: 0 !important;
+      .report-sheet {
         border: none !important;
+        padding: 0 !important;
         box-shadow: none !important;
       }
-      /* Ensure tables stretch */
-      .payslip-table, .deduction-table {
-        width: 100% !important;
-      }
-      .payslip-footer {
-        margin-top: auto !important;
-        padding-top: 16px !important;
+      .report-table th, .payslip-table th, .total-row, .grand-total td {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
     }
   </style>
 </head>
 <body>
-<div class="app-wrapper" id="app">
-  <div class="top-bar">
-    <h1>D&S Holdings <span>bulk payslip generator</span></h1>
-    <div class="btn-group">
-      <button class="btn btn-success" id="batchPrintBtn">📄 Batch Print</button>
-      <button class="btn btn-primary" id="printPdfBtn">🖨️ Print / PDF</button>
-      <button class="btn btn-outline" id="exportDataBtn">📤 Export Data</button>
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="toast-container fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Confirmation Modal (Replaces confirm) -->
+  <div id="confirmModal" class="modal-backdrop fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 id="confirmTitle" class="text-lg font-semibold text-slate-900 mb-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="btn">Cancel</button>
+        <button id="confirmOkBtn" class="btn btn-danger">Confirm</button>
+      </div>
     </div>
   </div>
 
-  <div class="stats-bar">
-    <div class="stat-card"><div class="label">Total Employees</div><div class="value" id="totalCount">1</div></div>
-    <div class="stat-card"><div class="label">Total Gross</div><div class="value" id="totalGross">$165.00</div></div>
-    <div class="stat-card"><div class="label">Total Net</div><div class="value" id="totalNet">$165.00</div></div>
-  </div>
-
-  <div class="grid-2">
-    <div class="form-card">
-      <h3>🧑‍💼 Employee Data</h3>
-      
-      <div class="upload-area" id="uploadArea">
-        <div class="icon">📂</div>
-        <div><strong>Upload XLSX / XLS / CSV</strong></div>
-        <div class="hint">Click to select or drag & drop</div>
-        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv">
+  <!-- Employee Add/Edit Modal -->
+  <div id="empModal" class="modal-backdrop fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-slate-200 my-8">
+      <div class="flex justify-between items-center pb-4 mb-5 border-b border-slate-200">
+        <h3 id="empModalTitle" class="text-xl font-semibold text-[#0b2a3b]">Add / Edit Employee Record</h3>
+        <button onclick="closeEmpModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
       </div>
-
-      <div id="batchProgress" class="batch-progress" style="display:none;">
-        <span class="info" id="progressText">Processing...</span>
-        <div class="bar"><div class="fill" id="progressFill"></div></div>
-      </div>
-
-      <div class="form-group"><label>Full name</label><input type="text" id="empName" value="Nothando Sibanda"></div>
-      <div class="form-row">
-        <div class="form-group"><label>Emp ID</label><input type="text" id="empId" value="21-086211F21"></div>
-        <div class="form-group"><label>Department</label><input type="text" id="empDept" value="Spitz"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label>Gender</label><input type="text" id="empGender" value="F"></div>
-        <div class="form-group"><label>Month</label><input type="text" id="empMonth" value="Jan"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label>Payment Date</label><input type="text" id="payDate" value="05/02/26"></div>
-        <div class="form-group"><label>Receive Date</label><input type="text" id="receiveDate"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label>Bank Name</label><input type="text" id="bankName" value="N/A"></div>
-        <div class="form-group"><label>A/C #</label><input type="text" id="acctNum" value="N/A"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label>Basic</label><input type="number" id="basicSal" value="150" step="0.01"></div>
-        <div class="form-group"><label>Allowance</label><input type="number" id="specAllow" value="15" step="0.01"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label>Bonus</label><input type="number" id="bonus" value="0" step="0.01"></div>
-        <div class="form-group"><label>Overtime</label><input type="number" id="overtime" value="0" step="0.01"></div>
-      </div>
-      <div class="form-row">
-        <div class="form-group"><label>Deductions</label><input type="number" id="deductions" value="0" step="0.01"></div>
-        <div class="form-group"><label>Tax (%)</label><input type="number" id="taxRate" value="0" step="0.1"></div>
-      </div>
-      <div class="form-actions">
-        <button class="btn btn-primary" id="updatePreviewBtn">⟳ Update</button>
-        <button class="btn btn-success" id="saveEmployeeBtn">💾 Save</button>
-        <button class="btn btn-danger" id="deleteEmployeeBtn">🗑️ Delete</button>
-      </div>
-
-      <div class="employee-list">
-        <h4>📋 Employees (<span id="listCount">1</span>)</h4>
-        <div id="employeeListContainer"></div>
-      </div>
-    </div>
-
-    <div class="preview-card">
-      <div class="preview-toolbar">
-        <div class="left">
-          <span style="font-size:13px; color:#2b4b62;">Template:</span>
-          <select id="templateSelect">
-            <option value="default">Default</option>
-            <option value="minimal">Minimal</option>
-            <option value="modern">Modern</option>
-            <option value="classic">Classic</option>
-          </select>
-          <span class="pagination">
-            <button class="btn btn-sm btn-outline" id="prevEmp">◀</button>
-            <span id="empCounter">1 / 1</span>
-            <button class="btn btn-sm btn-outline" id="nextEmp">▶</button>
-          </span>
-        </div>
-        <span style="font-size:13px; color:#2b4b62;">⬇️ PDF ready</span>
-      </div>
-
-      <div class="payslip-wrapper" id="payslipWrapper">
-        <div class="payslip-container" id="payslipContainer">
+      <form id="empModalForm" class="space-y-4">
+        <input type="hidden" id="m_origId">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <div class="payslip-header">
-              <div class="company">D&S Holdings</div>
-              <div class="emp-meta" id="metaDisplay"></div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Employee ID *</label>
+            <input type="text" id="m_id" class="pill-input" required placeholder="e.g. 21-086211F21">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+            <input type="text" id="m_name" class="pill-input" required placeholder="e.g. Nothando Sibanda">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
+            <input type="text" id="m_dept" class="pill-input" placeholder="e.g. Spitz">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Job Title</label>
+            <input type="text" id="m_title" class="pill-input" placeholder="e.g. Sales Consultant">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Employment Status</label>
+            <select id="m_status" class="pill-input">
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
+            <select id="m_gender" class="pill-input">
+              <option value="F">Female (F)</option>
+              <option value="M">Male (M)</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hire Date</label>
+            <input type="date" id="m_hireDate" class="pill-input">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">National ID</label>
+            <input type="text" id="m_nationalId" class="pill-input" placeholder="e.g. 08-2019442-F-21">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NSSA / Social Security #</label>
+            <input type="text" id="m_nssaNum" class="pill-input" placeholder="e.g. NSSA-994821">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">TIN / Tax ID #</label>
+            <input type="text" id="m_tinNum" class="pill-input" placeholder="e.g. TIN-4001293">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bank Name</label>
+            <input type="text" id="m_bank" class="pill-input" placeholder="e.g. CBZ Bank / Stanbic / N/A">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Account Number (A/C #)</label>
+            <input type="text" id="m_acct" class="pill-input" placeholder="e.g. 0112394857001">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Base Monthly Salary</label>
+            <input type="number" step="0.01" id="m_basic" class="pill-input" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Standard Allowances</label>
+            <input type="number" step="0.01" id="m_allowance" class="pill-input" value="0">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">PAYE Tax Rate (%)</label>
+            <input type="number" step="0.1" id="m_taxRate" class="pill-input" value="0">
+          </div>
+        </div>
+        <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+          <button type="button" onclick="closeEmpModal()" class="btn">Cancel</button>
+          <button type="submit" class="btn btn-primary">💾 Save Employee Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOP HEADER & NAVIGATION -->
+  <header class="max-w-[1600px] w-full mx-auto px-4 pt-4 no-print">
+    <div class="bg-white px-6 py-4 rounded-[32px] shadow-xs border border-slate-200/80 flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[#1b3b4f] text-white flex items-center justify-center font-bold text-lg shadow-xs">
+          D&amp;S
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="headerCompanyName" class="font-semibold text-xl text-[#0b2a3b] leading-tight">D&amp;S Holdings</h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-[#3e5a70] border border-slate-200">Payroll Management System</span>
+          </div>
+          <p class="text-xs text-slate-500">Enterprise HR, Bulk Payslips &amp; Statutory Compliance · <span class="font-semibold text-[#1b3b4f]">Delintel Analytics</span></p>
+        </div>
+      </div>
+
+      <!-- Global Controls: Period, Currency, Quick Backup -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5">
+          <span class="text-xs font-medium text-slate-500">Period:</span>
+          <select id="globalMonth" class="bg-transparent text-xs font-semibold text-[#1b3b4f] focus:outline-none cursor-pointer">
+            <option value="Jan">Jan</option>
+            <option value="Feb">Feb</option>
+            <option value="Mar">Mar</option>
+            <option value="Apr">Apr</option>
+            <option value="May">May</option>
+            <option value="Jun">Jun</option>
+            <option value="Jul">Jul</option>
+            <option value="Aug">Aug</option>
+            <option value="Sep">Sep</option>
+            <option value="Oct">Oct</option>
+            <option value="Nov">Nov</option>
+            <option value="Dec">Dec</option>
+          </select>
+          <select id="globalYear" class="bg-transparent text-xs font-semibold text-[#1b3b4f] focus:outline-none cursor-pointer">
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+            <option value="2027">2027</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full px-3 py-1.5">
+          <span class="text-xs font-medium text-slate-500">Currency:</span>
+          <select id="globalCurrency" class="bg-transparent text-xs font-semibold text-[#1b3b4f] focus:outline-none cursor-pointer">
+            <option value="$">USD ($)</option>
+            <option value="ZiG ">ZiG</option>
+            <option value="R ">ZAR (R)</option>
+          </select>
+        </div>
+
+        <button onclick="downloadSampleXlsx()" class="btn btn-sm" title="Download sample Excel import template">📥 Sample XLSX</button>
+        <button onclick="exportAllXlsx()" class="btn btn-sm btn-success" title="Export full payroll register to Excel">📊 Export Register</button>
+      </div>
+    </div>
+
+    <!-- Multi-Module Navigation Bar -->
+    <nav class="bg-white/90 backdrop-blur-xs px-4 py-2.5 rounded-full shadow-xs border border-slate-200/80 mt-3 flex items-center gap-1.5 overflow-x-auto">
+      <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard &amp; Analytics</button>
+      <button class="nav-tab" data-tab="directory" onclick="switchTab('directory')">👥 Employee Directory</button>
+      <button class="nav-tab" data-tab="payroll" onclick="switchTab('payroll')">🧾 Payroll Run &amp; Payslips</button>
+      <button class="nav-tab" data-tab="leave" onclick="switchTab('leave')">🗓️ Leave &amp; Attendance</button>
+      <button class="nav-tab" data-tab="loans" onclick="switchTab('loans')">💳 Loans &amp; Advances</button>
+      <button class="nav-tab" data-tab="reports" onclick="switchTab('reports')">📑 Reports &amp; PDF Center</button>
+      <button class="nav-tab" data-tab="settings" onclick="switchTab('settings')">⚙️ Settings</button>
+    </nav>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 py-5 flex-1">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: DASHBOARD & ANALYTICS                              -->
+    <!-- ========================================================= -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <!-- Executive KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Headcount</div>
+          <div id="kpiHeadcount" class="text-2xl font-bold text-[#1b3b4f] mt-1">0</div>
+          <div id="kpiHeadcountSub" class="text-xs text-slate-400 mt-1">0 total records</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Gross Payroll</div>
+          <div id="kpiGross" class="text-2xl font-bold text-[#1b3b4f] mt-1">$0.00</div>
+          <div id="kpiPeriodLabel" class="text-xs text-emerald-600 font-medium mt-1">Period: Jan 2026</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Tax &amp; Deductions</div>
+          <div id="kpiDeductions" class="text-2xl font-bold text-amber-700 mt-1">$0.00</div>
+          <div class="text-xs text-slate-400 mt-1">PAYE, NSSA, Loans &amp; Leave</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Net Disbursement</div>
+          <div id="kpiNet" class="text-2xl font-bold text-[#1d6f4a] mt-1">$0.00</div>
+          <div class="text-xs text-slate-400 mt-1">Ready for bank remittance</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Average Net Salary</div>
+          <div id="kpiAvgSalary" class="text-2xl font-bold text-[#1b3b4f] mt-1">$0.00</div>
+          <div class="text-xs text-slate-400 mt-1">Per active employee</div>
+        </div>
+      </div>
+
+      <!-- Charts & Quick Actions Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Department Cost Breakdown (Pure CSS/SVG Bar Visualization) -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+          <div class="flex justify-between items-center mb-5">
+            <div>
+              <h3 class="text-base font-semibold text-[#0b2a3b]">Department Payroll Cost Breakdown</h3>
+              <p class="text-xs text-slate-500">Gross vs. Net salary allocation across organizational units</p>
             </div>
-            <div class="table-wrap">
-              <table class="payslip-table">
-                <thead><tr><th>Earnings</th><th>Amount</th></tr></thead>
-                <tbody id="earningsBody">
-                  <tr><td>Basic</td><td class="amt" id="displayBasic">$0.00</td></tr>
-                  <tr><td>Allowance(Housing , Airtime,Transport etc)</td><td class="amt" id="displaySpec">$0.00</td></tr>
-                  <tr><td>Bonus</td><td class="amt" id="displayBonus">$0.00</td></tr>
-                  <tr><td>Overtime</td><td class="amt" id="displayOvertime">$0.00</td></tr>
-                  <tr><td>Gross Salary</td><td class="amt" id="displayGross">$0.00</td></tr>
-                  <tr><td>Deductions</td><td class="amt" id="displayDeductions">$0.00</td></tr>
-                  <tr><td>Tax</td><td class="amt" id="displayTax">$0.00</td></tr>
-                  <tr class="total-row"><td>Net Salary</td><td class="amt" id="displayNet">$0.00</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="nb-note">NB: This pay slip is only for the intended recipient</div>
-            <div class="cfo-section">
-              <div class="cfo-sign">
-                <span style="font-weight:600;">CFO Signature</span>
-                <input type="text" id="cfoSignatureInput" placeholder="Sign here" value="S.Nkomo">
-                <span class="sign-date" id="signDateDisplay"></span>
+            <span class="text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-600">Live Analytics</span>
+          </div>
+          <div id="deptChartContainer" class="space-y-4"></div>
+        </div>
+
+        <!-- Payroll Status & Quick Actions -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-semibold text-[#0b2a3b] mb-1">Payroll Cycle Status</h3>
+            <p class="text-xs text-slate-500 mb-4">Quick workflows &amp; compliance actions</p>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5 mb-5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">Active Pay Period:</span>
+                <span id="dashStatusPeriod" class="font-semibold text-slate-800">Jan 2026</span>
               </div>
-              <div style="font-size:13px; color:#1f3f55;">Authorised</div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">Approved CFO Signatory:</span>
+                <span id="dashStatusCfo" class="font-semibold text-slate-800">S.Nkomo</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">Active Loans Tracked:</span>
+                <span id="dashStatusLoans" class="font-semibold text-slate-800">0</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">Archived Payroll Runs:</span>
+                <span id="dashStatusRuns" class="font-semibold text-emerald-700">0 runs</span>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <button onclick="switchTab('payroll')" class="btn btn-primary w-full justify-start">🧾 Open Payslip Generator &amp; Editor</button>
+              <button onclick="openReportDirectly('batch')" class="btn btn-success w-full justify-start">📄 Generate Batch All Payslips PDF</button>
+              <button onclick="openReportDirectly('register')" class="btn w-full justify-start">📑 View Monthly Payroll Register PDF</button>
+              <button onclick="openReportDirectly('bank')" class="btn w-full justify-start">🏦 View Bank Remittance Schedule PDF</button>
             </div>
           </div>
-          <div class="payslip-footer">
-            <div class="left">Generated: <span id="generatedDate"></span></div>
-            <div class="right">Page 1 of 1</div>
+
+          <div class="mt-6 pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex justify-between">
+            <span>Offline-First Local Storage</span>
+            <span class="font-semibold text-slate-500">Delintel Analytics</span>
           </div>
         </div>
       </div>
+
+      <!-- Recent Payroll Runs History -->
+      <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-semibold text-[#0b2a3b]">Archived Payroll Run History</h3>
+            <p class="text-xs text-slate-500">Locked historical payroll batches finalized in the system</p>
+          </div>
+          <button onclick="finalizePayrollRun()" class="btn btn-primary btn-sm">🔒 Finalize &amp; Archive Current Period</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="p-3 rounded-tl-xl">Run ID</th>
+                <th class="p-3">Pay Period</th>
+                <th class="p-3">Finalized Date</th>
+                <th class="p-3">Employees</th>
+                <th class="p-3">Total Gross</th>
+                <th class="p-3">Total Deductions</th>
+                <th class="p-3">Total Net Paid</th>
+                <th class="p-3 rounded-tr-xl">Authorised By</th>
+              </tr>
+            </thead>
+            <tbody id="payrollHistoryBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: EMPLOYEE DIRECTORY & HR MASTER                     -->
+    <!-- ========================================================= -->
+    <section id="tab-directory" class="tab-panel hidden space-y-5">
+      <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+          <div>
+            <h2 class="text-lg font-semibold text-[#0b2a3b]">Employee Directory &amp; HR Master</h2>
+            <p class="text-xs text-slate-500">Manage employee profiles, statutory numbers, banking details, and compensation baselines</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input type="text" id="dirSearchInput" oninput="renderDirectoryTable()" placeholder="Search name, ID, dept, bank..." class="pill-input !w-60">
+            <select id="dirDeptFilter" onchange="renderDirectoryTable()" class="pill-input !w-40">
+              <option value="">All Departments</option>
+            </select>
+            <select id="dirStatusFilter" onchange="renderDirectoryTable()" class="pill-input !w-36">
+              <option value="">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="On Leave">On Leave</option>
+              <option value="Terminated">Terminated</option>
+            </select>
+            <button onclick="openEmpModal()" class="btn btn-primary">+ Add Employee</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="p-3 rounded-tl-xl">Emp ID</th>
+                <th class="p-3">Full Name &amp; Title</th>
+                <th class="p-3">Department</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">National ID / NSSA</th>
+                <th class="p-3">Bank &amp; Account</th>
+                <th class="p-3 text-right">Base Salary</th>
+                <th class="p-3 text-right">Allowances</th>
+                <th class="p-3 text-center rounded-tr-xl">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="directoryTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: PAYROLL RUN & BULK PAYSLIP GENERATOR               -->
+    <!-- ========================================================= -->
+    <section id="tab-payroll" class="tab-panel hidden space-y-5">
+      <!-- Top Action & Summary Ribbon -->
+      <div class="bg-white p-4 px-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-wrap justify-between items-center gap-4">
+        <div class="flex flex-wrap items-center gap-6">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Selected Employee</span>
+            <span id="ribbonEmpName" class="text-sm font-bold text-[#1b3b4f]">Nothando Sibanda</span>
+          </div>
+          <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Batch Gross</span>
+            <span id="ribbonTotalGross" class="text-sm font-bold text-slate-800">$0.00</span>
+          </div>
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 block">Batch Net Pay</span>
+            <span id="ribbonTotalNet" class="text-sm font-bold text-[#1d6f4a]">$0.00</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="finalizePayrollRun()" class="btn btn-amber btn-sm">🔒 Finalize Run</button>
+          <button onclick="openReportDirectly('batch')" class="btn btn-success btn-sm">📄 Batch All Payslips PDF</button>
+          <button onclick="printSinglePayslip()" class="btn btn-primary btn-sm">🖨️ Print Payslip</button>
+          <button onclick="downloadSinglePayslipPdf()" class="btn btn-sm">⬇️ Download PDF</button>
+        </div>
+      </div>
+
+      <!-- Split Screen Workspace (Editor Left, Live Payslip Preview Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Editor Panel (5 cols on lg) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-2xs max-h-[86vh] overflow-y-auto">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-semibold text-base text-[#1f3f55]">🧑‍💼 Payslip &amp; Earnings Editor</h3>
+            <button onclick="openEmpModal()" class="btn btn-sm">+ New Emp</button>
+          </div>
+
+          <!-- Bulk Upload Box -->
+          <div id="uploadArea" class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center mb-4 bg-slate-50/80 hover:bg-slate-100/80 hover:border-[#1b3b4f] cursor-pointer transition">
+            <div class="text-2xl">📂</div>
+            <div class="text-xs font-semibold text-slate-700 mt-1">Bulk Upload XLSX / XLS / CSV</div>
+            <div class="text-[11px] text-slate-500">Click to select or drag &amp; drop payroll sheet</div>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+          </div>
+
+          <!-- Form Fields -->
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Full Name</label>
+              <input type="text" id="p_empName" class="pill-input">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Employee ID</label>
+                <input type="text" id="p_empId" class="pill-input">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Department</label>
+                <input type="text" id="p_empDept" class="pill-input">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Gender</label>
+                <input type="text" id="p_empGender" class="pill-input">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Pay Month</label>
+                <input type="text" id="p_empMonth" class="pill-input">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Payment Date</label>
+                <input type="text" id="p_payDate" class="pill-input" placeholder="DD/MM/YY">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Receive Date</label>
+                <input type="text" id="p_receiveDate" class="pill-input" placeholder="Optional">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Bank Name</label>
+                <input type="text" id="p_bankName" class="pill-input">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Account # (A/C)</label>
+                <input type="text" id="p_acctNum" class="pill-input">
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <div class="text-xs font-semibold text-[#1b3b4f] mb-2">Earnings &amp; Overtime</div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Basic Salary</label>
+                  <input type="number" step="0.01" id="p_basicSal" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Allowance (Housing/Transport)</label>
+                  <input type="number" step="0.01" id="p_specAllow" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Bonus</label>
+                  <input type="number" step="0.01" id="p_bonus" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Overtime Hours</label>
+                  <input type="number" step="0.5" id="p_otHours" class="pill-input" title="Synced with Attendance Tracker">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Overtime Hourly Rate</label>
+                  <input type="number" step="0.01" id="p_otRate" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Direct Overtime Pay ($)</label>
+                  <input type="number" step="0.01" id="p_overtimeFlat" class="pill-input">
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <div class="text-xs font-semibold text-[#1b3b4f] mb-2">Statutory &amp; Custom Deductions</div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">PAYE Tax (%)</label>
+                  <input type="number" step="0.1" id="p_taxRate" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">NSSA / Social Sec (%)</label>
+                  <input type="number" step="0.1" id="p_nssaRate" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Other Deductions ($)</label>
+                  <input type="number" step="0.01" id="p_deductions" class="pill-input">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Auto Loan + Unpaid Leave</label>
+                  <input type="text" id="p_autoDeductDisplay" class="pill-input bg-slate-100 text-slate-600 font-semibold" readonly>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-3">
+              <button onclick="savePayrollFormChanges()" class="btn btn-success flex-1">💾 Save Changes</button>
+              <button onclick="deleteCurrentPayrollEmployee()" class="btn btn-danger">🗑️ Delete</button>
+            </div>
+          </div>
+
+          <!-- Employee Quick Switcher List -->
+          <div class="mt-5 pt-4 border-t border-slate-200">
+            <div class="flex justify-between items-center mb-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Employees in Batch (<span id="p_listCount">0</span>)</h4>
+            </div>
+            <div id="p_employeeListContainer" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right Live Payslip Preview Panel (7 cols on lg) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200 shadow-2xs">
+          <div class="flex flex-wrap justify-between items-center pb-3 mb-4 border-b border-slate-200 gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="text-xs font-medium text-slate-600">Template:</span>
+              <select id="templateSelect" onchange="applyPayslipTemplate(this.value)" class="pill-input !w-36 !py-1.5 !text-xs">
+                <option value="default">Default</option>
+                <option value="minimal">Minimal</option>
+                <option value="modern">Modern</option>
+                <option value="classic">Classic</option>
+              </select>
+              <div class="flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-full">
+                <button onclick="navigateEmployee(-1)" class="text-xs font-bold px-2 py-0.5 hover:bg-white rounded-full transition">◀</button>
+                <span id="p_empCounter" class="text-xs font-semibold text-slate-700">1 / 1</span>
+                <button onclick="navigateEmployee(1)" class="text-xs font-bold px-2 py-0.5 hover:bg-white rounded-full transition">▶</button>
+              </div>
+            </div>
+            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">✓ A4 PDF Ready</span>
+          </div>
+
+          <!-- Live Payslip Render Container -->
+          <div id="payslipWrapper" class="payslip-wrapper">
+            <div id="singlePayslipPrintArea" class="payslip-container">
+              <div>
+                <div class="payslip-header">
+                  <div>
+                    <div id="pv_companyName" class="company-title">D&amp;S Holdings</div>
+                    <div id="pv_companyAddress" class="text-[11px] text-slate-500 mt-0.5">Harare &amp; Bulawayo Operations · Zimbabwe</div>
+                  </div>
+                  <div id="pv_metaDisplay" class="emp-meta"></div>
+                </div>
+
+                <div class="overflow-x-auto my-2">
+                  <table class="payslip-table">
+                    <thead>
+                      <tr>
+                        <th>Earnings &amp; Deductions Breakdown</th>
+                        <th style="text-align:right; padding-right:12px;">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody id="pv_earningsBody"></tbody>
+                  </table>
+                </div>
+
+                <div id="pv_nbNote" class="nb-note">NB: This pay slip is only for the intended recipient</div>
+
+                <div class="cfo-section">
+                  <div class="cfo-sign">
+                    <span class="font-semibold">CFO Signature:</span>
+                    <input type="text" id="cfoSignatureInput" value="S.Nkomo" oninput="updateCfoSignature(this.value)">
+                    <span id="pv_signDateDisplay" class="text-xs text-slate-600"></span>
+                  </div>
+                  <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 border border-slate-300 px-3 py-1 rounded-full">Authorised</div>
+                </div>
+              </div>
+
+              <!-- Mandatory Delintel Analytics Footer -->
+              <div class="mt-6 pt-3 border-t border-slate-200 flex flex-wrap justify-between items-center text-[11px] text-slate-500 gap-2">
+                <div>Generated: <span id="pv_generatedDate"></span></div>
+                <div class="font-semibold text-[#1b3b4f]">Powered by Delintel Analytics · Payroll Intelligence</div>
+                <div>Page 1 of 1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: LEAVE & ATTENDANCE TRACKER                         -->
+    <!-- ========================================================= -->
+    <section id="tab-leave" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Log Leave / Overtime Form -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+          <h3 class="text-base font-semibold text-[#0b2a3b] mb-1">Log Leave or Overtime</h3>
+          <p class="text-xs text-slate-500 mb-4">Unpaid leave deducts pro-rata daily pay; overtime syncs directly to payroll.</p>
+
+          <form id="leaveForm" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Select Employee</label>
+              <select id="l_empId" class="pill-input" required></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Record Type</label>
+              <select id="l_type" class="pill-input" onchange="toggleLeaveFields()">
+                <option value="Unpaid Leave">Unpaid Leave (Pro-Rata Deduction)</option>
+                <option value="Annual Leave">Annual Leave (Paid)</option>
+                <option value="Sick Leave">Sick Leave (Paid)</option>
+                <option value="Overtime Log">Overtime Hours Logged</option>
+              </select>
+            </div>
+            <div id="l_daysGroup">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Number of Days</label>
+              <input type="number" step="0.5" min="0.5" id="l_days" class="pill-input" value="1">
+            </div>
+            <div id="l_hoursGroup" class="hidden">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Overtime Hours Worked</label>
+              <input type="number" step="0.5" min="0.5" id="l_hours" class="pill-input" value="4">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Date / Notes</label>
+              <input type="text" id="l_notes" class="pill-input" placeholder="e.g. Personal leave / Weekend shift">
+            </div>
+            <button type="submit" class="btn btn-primary w-full mt-2">+ Record &amp; Sync to Payroll</button>
+          </form>
+        </div>
+
+        <!-- Leave & Attendance Ledger -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h3 class="text-base font-semibold text-[#0b2a3b]">Leave &amp; Attendance Logs (<span id="leavePeriodBadge">Jan 2026</span>)</h3>
+              <p class="text-xs text-slate-500">Active adjustments automatically factored into net salary calculations</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-3 rounded-tl-xl">Employee</th>
+                  <th class="p-3">Type</th>
+                  <th class="p-3">Days / Hours</th>
+                  <th class="p-3">Payroll Impact</th>
+                  <th class="p-3">Notes</th>
+                  <th class="p-3 text-center rounded-tr-xl">Action</th>
+                </tr>
+              </thead>
+              <tbody id="leaveTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: LOANS & SALARY ADVANCES                            -->
+    <!-- ========================================================= -->
+    <section id="tab-loans" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Issue New Loan / Advance Form -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+          <h3 class="text-base font-semibold text-[#0b2a3b] mb-1">Issue Loan or Salary Advance</h3>
+          <p class="text-xs text-slate-500 mb-4">Monthly installments automatically deduct from active employee payslips.</p>
+
+          <form id="loanForm" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Employee</label>
+              <select id="ln_empId" class="pill-input" required></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Facility Type</label>
+              <select id="ln_type" class="pill-input">
+                <option value="Salary Advance">Salary Advance</option>
+                <option value="Staff Loan">Staff Personal Loan</option>
+                <option value="Emergency Loan">Emergency Medical/School Loan</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Principal Amount</label>
+                <input type="number" step="0.01" min="1" id="ln_principal" class="pill-input" value="100" required>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Monthly Installment</label>
+                <input type="number" step="0.01" min="1" id="ln_installment" class="pill-input" value="25" required>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Reference / Reason</label>
+              <input type="text" id="ln_reason" class="pill-input" placeholder="e.g. School fees advance">
+            </div>
+            <button type="submit" class="btn btn-primary w-full mt-2">+ Issue Facility &amp; Activate Deduction</button>
+          </form>
+        </div>
+
+        <!-- Active Loans Ledger -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+          <div class="flex justify-between items-center mb-4">
+            <div>
+              <h3 class="text-base font-semibold text-[#0b2a3b]">Active Loans &amp; Advances Ledger</h3>
+              <p class="text-xs text-slate-500">Balances update automatically when a payroll period is finalized</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="p-3 rounded-tl-xl">Employee</th>
+                  <th class="p-3">Facility</th>
+                  <th class="p-3 text-right">Principal</th>
+                  <th class="p-3 text-right">Monthly Deduct</th>
+                  <th class="p-3 text-right">Remaining Bal</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 text-center rounded-tr-xl">Action</th>
+                </tr>
+              </thead>
+              <tbody id="loansTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 6: REPORTS & PDF CENTER                               -->
+    <!-- ========================================================= -->
+    <section id="tab-reports" class="tab-panel hidden space-y-5">
+      <!-- Report Selector & PDF Export Bar -->
+      <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs flex flex-wrap justify-between items-center gap-4 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <button class="btn btn-sm report-selector-btn btn-primary" data-report="register" onclick="selectReport('register')">1. Monthly Payroll Register</button>
+          <button class="btn btn-sm report-selector-btn" data-report="batch" onclick="selectReport('batch')">2. Batch All Payslips (PDF)</button>
+          <button class="btn btn-sm report-selector-btn" data-report="single" onclick="selectReport('single')">3. Individual Payslip</button>
+          <button class="btn btn-sm report-selector-btn" data-report="bank" onclick="selectReport('bank')">4. Bank Remittance / EFT</button>
+          <button class="btn btn-sm report-selector-btn" data-report="statutory" onclick="selectReport('statutory')">5. Statutory &amp; Tax Report</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="reportSingleEmpWrap" class="hidden">
+            <select id="reportSingleEmpSelect" onchange="renderActiveReport()" class="pill-input !py-1.5 !text-xs"></select>
+          </div>
+          <button onclick="downloadActiveReportPdf()" class="btn btn-success btn-sm">⬇️ Download PDF File</button>
+          <button onclick="printActiveReport()" class="btn btn-primary btn-sm">🖨️ Print / Save as PDF</button>
+        </div>
+      </div>
+
+      <!-- Report Render Stage -->
+      <div id="reportRenderStage" class="print-target-active"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 7: SYSTEM SETTINGS & DATA BACKUP                      -->
+    <!-- ========================================================= -->
+    <section id="tab-settings" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Company & Statutory Parameters -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs">
+          <h3 class="text-base font-semibold text-[#0b2a3b] mb-1">Company &amp; Statutory Configuration</h3>
+          <p class="text-xs text-slate-500 mb-5">Configure default organization metadata, working days, and statutory percentages</p>
+
+          <form id="settingsForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Company Name</label>
+              <input type="text" id="s_companyName" class="pill-input" value="D&S Holdings">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Company Address / Registration Info</label>
+              <input type="text" id="s_companyAddress" class="pill-input" value="Harare & Bulawayo Operations · Zimbabwe">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Default CFO Signatory</label>
+                <input type="text" id="s_cfoName" class="pill-input" value="S.Nkomo">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Working Days / Month</label>
+                <input type="number" id="s_workingDays" class="pill-input" value="22" min="1" max="31">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Default NSSA / Social Security (%)</label>
+                <input type="number" step="0.1" id="s_defaultNssa" class="pill-input" value="4.5">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Overtime Multiplier (vs Hourly)</label>
+                <input type="number" step="0.1" id="s_otMultiplier" class="pill-input" value="1.5">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Payslip Confidentiality / Footer Note</label>
+              <input type="text" id="s_nbNote" class="pill-input" value="NB: This pay slip is only for the intended recipient">
+            </div>
+            <button type="submit" class="btn btn-primary">💾 Save System Settings</button>
+          </form>
+        </div>
+
+        <!-- Backup, Restore & Reset -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-semibold text-[#0b2a3b] mb-1">Data Backup, Restore &amp; Templates</h3>
+            <p class="text-xs text-slate-500 mb-5">All payroll records are automatically persisted in your browser's offline storage.</p>
+
+            <div class="space-y-3">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">Full System JSON Backup</div>
+                  <div class="text-xs text-slate-500">Export employees, leave logs, loans, history &amp; settings</div>
+                </div>
+                <button onclick="exportJsonBackup()" class="btn btn-primary btn-sm">⬇️ Download JSON</button>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">Restore from JSON Backup</div>
+                  <div class="text-xs text-slate-500">Load a previously exported D&amp;S Holdings backup file</div>
+                </div>
+                <label class="btn btn-sm cursor-pointer">
+                  ⬆️ Upload JSON
+                  <input type="file" id="jsonRestoreInput" accept=".json" class="hidden" onchange="importJsonBackup(event)">
+                </label>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">Bulk Import Excel Template</div>
+                  <div class="text-xs text-slate-500">Download formatted .xlsx spreadsheet for bulk employee upload</div>
+                </div>
+                <button onclick="downloadSampleXlsx()" class="btn btn-success btn-sm">📥 Sample XLSX</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center">
+            <span class="text-xs text-slate-400">Reset to factory sample records</span>
+            <button onclick="resetToDemoData()" class="btn btn-danger btn-sm">⚠️ Reset Demo Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GLOBAL APPLICATION FOOTER -->
+  <footer class="app-global-footer max-w-[1600px] w-full mx-auto px-4 pb-6 pt-2 no-print">
+    <div class="bg-white/90 px-6 py-3.5 rounded-full border border-slate-200/80 flex flex-wrap justify-between items-center text-xs text-slate-500 gap-2">
+      <div>&copy; <span id="footerYear">2026</span> <strong id="footerCompany" class="text-slate-700">D&amp;S Holdings</strong> · Enterprise Payroll &amp; HR Management Suite</div>
+      <div class="font-semibold text-[#1b3b4f] flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+        Delintel Analytics · Payroll Intelligence
+      </div>
     </div>
-  </div>
-</div>
+  </footer>
 
 <script>
-(function() {
-  // ----- DATA STORE -----
-  let employees = [];
-  let currentIndex = 0;
-  let nextId = 1;
+/**
+ * D&S Holdings Enterprise Payroll Management System
+ * Powered by Delintel Analytics
+ * Single-file offline-first architecture with localStorage persistence
+ */
 
-  // Default employee
-  function createDefaultEmp() {
-    return {
-      id: 'EMP-001',
-      name: 'Nothando Sibanda',
-      dept: 'Spitz',
-      gender: 'F',
-      month: 'Jan',
-      payDate: '05/02/26',
-      receiveDate: '',
-      bank: 'N/A',
-      acct: 'N/A',
-      basic: 150,
-      allowance: 15,
-      bonus: 0,
-      overtime: 0,
-      deductions: 0,
-      taxRate: 0
-    };
-  }
+const STORAGE_KEY = 'ds_holdings_payroll_pms_v2';
 
-  employees.push(createDefaultEmp());
-
-  // DOM refs
-  const $ = id => document.getElementById(id);
-  const metaDisplay = $('metaDisplay');
-  const displayBasic = $('displayBasic');
-  const displaySpec = $('displaySpec');
-  const displayBonus = $('displayBonus');
-  const displayOvertime = $('displayOvertime');
-  const displayGross = $('displayGross');
-  const displayDeductions = $('displayDeductions');
-  const displayTax = $('displayTax');
-  const displayNet = $('displayNet');
-  const payslipWrapper = $('payslipWrapper');
-  const empListContainer = $('employeeListContainer');
-
-  const empName = $('empName');
-  const empId = $('empId');
-  const empDept = $('empDept');
-  const empGender = $('empGender');
-  const empMonth = $('empMonth');
-  const payDate = $('payDate');
-  const receiveDate = $('receiveDate');
-  const bankName = $('bankName');
-  const acctNum = $('acctNum');
-  const basicSal = $('basicSal');
-  const specAllow = $('specAllow');
-  const bonus = $('bonus');
-  const overtime = $('overtime');
-  const deductions = $('deductions');
-  const taxRate = $('taxRate');
-  const cfoInput = $('cfoSignatureInput');
-  const signDateDisplay = $('signDateDisplay');
-  const templateSelect = $('templateSelect');
-  const totalCount = $('totalCount');
-  const totalGross = $('totalGross');
-  const totalNet = $('totalNet');
-  const listCount = $('listCount');
-  const empCounter = $('empCounter');
-  const generatedDate = $('generatedDate');
-
-  // Set generated date
-  const now = new Date();
-  generatedDate.textContent = now.toLocaleString();
-
-  // ---- CALCULATIONS ----
-  function calculate(emp) {
-    const basic = parseFloat(emp.basic) || 0;
-    const allowance = parseFloat(emp.allowance) || 0;
-    const bonus = parseFloat(emp.bonus) || 0;
-    const overtime = parseFloat(emp.overtime) || 0;
-    const deductions = parseFloat(emp.deductions) || 0;
-    const taxRate = parseFloat(emp.taxRate) || 0;
-    
-    const gross = basic + allowance + bonus + overtime;
-    const tax = gross * (taxRate / 100);
-    const net = gross - deductions - tax;
-    return { gross, tax, net, basic, allowance, bonus, overtime, deductions };
-  }
-
-  // ---- RENDER PREVIEW ----
-  function renderPreview(emp) {
-    if (!emp) return;
-    const calc = calculate(emp);
-    
-    metaDisplay.innerHTML = `
-      <div>Emp ID: ${emp.id}</div>
-      <div>Employee Name: ${emp.name}</div>
-      <div>Department: ${emp.dept}</div>
-      <div>Gender: ${emp.gender}</div>
-      <div>Bank Name: ${emp.bank}</div>
-      <div>A/C#: ${emp.acct}</div>
-      <div>Month: ${emp.month}</div>
-      <div>Payment Date: ${emp.payDate}</div>
-      <div>Receive Date: ${emp.receiveDate || ''}</div>
-    `;
-    
-    displayBasic.textContent = `$${calc.basic.toFixed(2)}`;
-    displaySpec.textContent = `$${calc.allowance.toFixed(2)}`;
-    displayBonus.textContent = `$${calc.bonus.toFixed(2)}`;
-    displayOvertime.textContent = `$${calc.overtime.toFixed(2)}`;
-    displayGross.textContent = `$${calc.gross.toFixed(2)}`;
-    displayDeductions.textContent = `$${calc.deductions.toFixed(2)}`;
-    displayTax.textContent = `$${calc.tax.toFixed(2)}`;
-    displayNet.textContent = `$${calc.net.toFixed(2)}`;
-    
-    const today = new Date();
-    signDateDisplay.textContent = today.toISOString().slice(0,10);
-    
-    updateStats();
-  }
-
-  // ---- UPDATE STATS ----
-  function updateStats() {
-    totalCount.textContent = employees.length;
-    listCount.textContent = employees.length;
-    let grossSum = 0, netSum = 0;
-    employees.forEach(e => {
-      const c = calculate(e);
-      grossSum += c.gross;
-      netSum += c.net;
-    });
-    totalGross.textContent = `$${grossSum.toFixed(2)}`;
-    totalNet.textContent = `$${netSum.toFixed(2)}`;
-    empCounter.textContent = `${employees.length > 0 ? currentIndex + 1 : 0} / ${employees.length}`;
-    renderEmployeeList();
-  }
-
-  // ---- LOAD EMPLOYEE ----
-  function loadEmployee(index) {
-    if (employees.length === 0) {
-      employees.push(createDefaultEmp());
-      index = 0;
-    }
-    if (index < 0) index = 0;
-    if (index >= employees.length) index = employees.length - 1;
-    currentIndex = index;
-    const emp = employees[currentIndex];
-    
-    empName.value = emp.name || '';
-    empId.value = emp.id || '';
-    empDept.value = emp.dept || '';
-    empGender.value = emp.gender || '';
-    empMonth.value = emp.month || '';
-    payDate.value = emp.payDate || '';
-    receiveDate.value = emp.receiveDate || '';
-    bankName.value = emp.bank || '';
-    acctNum.value = emp.acct || '';
-    basicSal.value = emp.basic || 0;
-    specAllow.value = emp.allowance || 0;
-    bonus.value = emp.bonus || 0;
-    overtime.value = emp.overtime || 0;
-    deductions.value = emp.deductions || 0;
-    taxRate.value = emp.taxRate || 0;
-    
-    renderPreview(emp);
-  }
-
-  // ---- SAVE CURRENT ----
-  function saveCurrent() {
-    const emp = {
-      id: empId.value.trim() || `EMP-${String(nextId++).padStart(3,'0')}`,
-      name: empName.value.trim() || 'Unnamed',
-      dept: empDept.value.trim() || 'N/A',
-      gender: empGender.value.trim() || 'N/A',
-      month: empMonth.value.trim() || 'N/A',
-      payDate: payDate.value.trim() || 'N/A',
-      receiveDate: receiveDate.value.trim() || '',
-      bank: bankName.value.trim() || 'N/A',
-      acct: acctNum.value.trim() || 'N/A',
-      basic: parseFloat(basicSal.value) || 0,
-      allowance: parseFloat(specAllow.value) || 0,
-      bonus: parseFloat(bonus.value) || 0,
-      overtime: parseFloat(overtime.value) || 0,
-      deductions: parseFloat(deductions.value) || 0,
-      taxRate: parseFloat(taxRate.value) || 0
-    };
-    
-    const existingIdx = employees.findIndex(e => e.id === emp.id && e.id !== '');
-    if (existingIdx >= 0) {
-      employees[existingIdx] = emp;
-      currentIndex = existingIdx;
-    } else {
-      employees.push(emp);
-      currentIndex = employees.length - 1;
-    }
-    renderPreview(emp);
-    updateStats();
-  }
-
-  // ---- DELETE CURRENT ----
-  function deleteCurrent() {
-    if (employees.length <= 1) {
-      alert('Cannot delete the last employee.');
-      return;
-    }
-    if (!confirm(`Delete "${employees[currentIndex].name}"?`)) return;
-    employees.splice(currentIndex, 1);
-    if (currentIndex >= employees.length) currentIndex = employees.length - 1;
-    loadEmployee(currentIndex);
-    updateStats();
-  }
-
-  // ---- RENDER EMPLOYEE LIST ----
-  function renderEmployeeList() {
-    empListContainer.innerHTML = '';
-    employees.forEach((emp, idx) => {
-      const div = document.createElement('div');
-      div.className = 'emp-item' + (idx === currentIndex ? ' selected' : '');
-      div.innerHTML = `<span>${emp.name} (${emp.id})</span><button data-idx="${idx}">✕</button>`;
-      const btn = div.querySelector('button');
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (employees.length <= 1) { alert('Cannot delete the last employee.'); return; }
-        if (!confirm(`Delete "${emp.name}"?`)) return;
-        employees.splice(idx, 1);
-        if (currentIndex >= employees.length) currentIndex = employees.length - 1;
-        loadEmployee(currentIndex);
-        updateStats();
-      });
-      div.addEventListener('click', () => { loadEmployee(idx); });
-      empListContainer.appendChild(div);
-    });
-  }
-
-  // ---- BULK IMPORT ----
-  function handleFile(file) {
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      try {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json(firstSheet);
-        
-        if (json.length === 0) { alert('No data found in file.'); return; }
-        
-        const progress = $('batchProgress');
-        progress.style.display = 'flex';
-        const fill = $('progressFill');
-        const text = $('progressText');
-        
-        let imported = 0;
-        json.forEach((row, i) => {
-          const get = (key) => {
-            const keys = Object.keys(row);
-            const found = keys.find(k => k.toLowerCase().trim() === key.toLowerCase().trim());
-            return found ? row[found] : undefined;
-          };
-          
-          const emp = {
-            id: get('id') || get('employee id') || get('emp id') || `EMP-${String(nextId++).padStart(3,'0')}`,
-            name: get('name') || get('employee name') || get('full name') || 'Unnamed',
-            dept: get('dept') || get('department') || 'N/A',
-            gender: get('gender') || 'N/A',
-            month: get('month') || 'Jan',
-            payDate: get('pay date') || get('payment date') || 'N/A',
-            receiveDate: get('receive date') || '',
-            bank: get('bank') || get('bank name') || 'N/A',
-            acct: get('account') || get('acct') || get('a/c') || 'N/A',
-            basic: parseFloat(get('basic')) || 0,
-            allowance: parseFloat(get('allowance')) || parseFloat(get('special allowance')) || 0,
-            bonus: parseFloat(get('bonus')) || 0,
-            overtime: parseFloat(get('overtime')) || 0,
-            deductions: parseFloat(get('deductions')) || 0,
-            taxRate: parseFloat(get('tax')) || parseFloat(get('tax rate')) || 0
-          };
-          
-          const existing = employees.findIndex(e => e.id === emp.id);
-          if (existing >= 0) {
-            employees[existing] = emp;
-          } else {
-            employees.push(emp);
-          }
-          imported++;
-          
-          const pct = ((i + 1) / json.length * 100);
-          fill.style.width = pct + '%';
-          text.textContent = `Importing ${i+1}/${json.length}...`;
-        });
-        
-        setTimeout(() => {
-          progress.style.display = 'none';
-          fill.style.width = '0%';
-          currentIndex = 0;
-          loadEmployee(0);
-          updateStats();
-          alert(`✅ Imported ${imported} employees successfully!`);
-        }, 500);
-        
-      } catch(err) {
-        alert('Error reading file: ' + err.message);
-        $('batchProgress').style.display = 'none';
+// Default State Initialization (Preserving original Nothando Sibanda sample + 2 rich records)
+function getDefaultState() {
+  return {
+    settings: {
+      companyName: 'D&S Holdings',
+      companyAddress: 'Harare & Bulawayo Operations · Zimbabwe',
+      cfoName: 'S.Nkomo',
+      workingDays: 22,
+      defaultNssa: 0, // Preserves exact $165.00 net for Nothando Sibanda initially, adjustable in settings/per employee
+      otMultiplier: 1.5,
+      nbNote: 'NB: This pay slip is only for the intended recipient',
+      currency: '$',
+      periodMonth: 'Jan',
+      periodYear: '2026',
+      template: 'default'
+    },
+    employees: [
+      {
+        id: '21-086211F21',
+        name: 'Nothando Sibanda',
+        dept: 'Spitz',
+        title: 'Retail Store Supervisor',
+        status: 'Active',
+        gender: 'F',
+        hireDate: '2023-03-15',
+        nationalId: '21-086211F21',
+        nssaNum: 'NSSA-210862',
+        tinNum: 'TIN-882190',
+        month: 'Jan',
+        payDate: '05/02/26',
+        receiveDate: '',
+        bank: 'N/A',
+        acct: 'N/A',
+        basic: 150,
+        allowance: 15,
+        bonus: 0,
+        otHours: 0,
+        otRate: 0,
+        overtimeFlat: 0,
+        deductions: 0,
+        taxRate: 0,
+        nssaRate: 0
+      },
+      {
+        id: 'EMP-002',
+        name: 'Tendai Moyo',
+        dept: 'Logistics & Fleet',
+        title: 'Operations Coordinator',
+        status: 'Active',
+        gender: 'M',
+        hireDate: '2022-07-01',
+        nationalId: '08-941220M21',
+        nssaNum: 'NSSA-449102',
+        tinNum: 'TIN-551920',
+        month: 'Jan',
+        payDate: '05/02/26',
+        receiveDate: '',
+        bank: 'CBZ Bank',
+        acct: '0112948572001',
+        basic: 420,
+        allowance: 65,
+        bonus: 30,
+        otHours: 6,
+        otRate: 3.5,
+        overtimeFlat: 0,
+        deductions: 10,
+        taxRate: 10,
+        nssaRate: 4.5
+      },
+      {
+        id: 'EMP-003',
+        name: 'Chiedza Ndlovu',
+        dept: 'Finance & Admin',
+        title: 'Accounts Officer',
+        status: 'Active',
+        gender: 'F',
+        hireDate: '2024-01-10',
+        nationalId: '29-550192F29',
+        nssaNum: 'NSSA-773019',
+        tinNum: 'TIN-339104',
+        month: 'Jan',
+        payDate: '05/02/26',
+        receiveDate: '',
+        bank: 'Stanbic Bank',
+        acct: '9140002849102',
+        basic: 550,
+        allowance: 85,
+        bonus: 0,
+        otHours: 0,
+        otRate: 0,
+        overtimeFlat: 0,
+        deductions: 0,
+        taxRate: 12,
+        nssaRate: 4.5
       }
-    };
-    reader.readAsArrayBuffer(file);
+    ],
+    leaveLogs: [
+      {
+        id: 'LV-101',
+        empId: 'EMP-002',
+        type: 'Overtime Log',
+        days: 0,
+        hours: 6,
+        notes: 'Month-end stock dispatch',
+        period: 'Jan 2026'
+      }
+    ],
+    loans: [
+      {
+        id: 'LN-101',
+        empId: 'EMP-003',
+        type: 'Salary Advance',
+        principal: 120,
+        installment: 30,
+        balance: 90,
+        reason: 'Personal advance',
+        status: 'Active'
+      }
+    ],
+    payrollHistory: []
+  };
+}
+
+let state = loadState();
+let selectedEmpIndex = 0;
+let activeReportType = 'register';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { ...getDefaultState(), ...parsed };
+    }
+  } catch (e) {
+    console.warn('Could not load state from localStorage:', e);
+  }
+  return getDefaultState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('Storage quota warning: unable to persist data.', 'error');
+  }
+}
+
+// =========================================================
+// UI NOTIFICATIONS & CONFIRM DIALOG (Zero alert/confirm)
+// =========================================================
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  const colors = {
+    success: 'bg-[#1b3b4f] text-white border-emerald-400',
+    error: 'bg-red-800 text-white border-red-400',
+    info: 'bg-slate-800 text-white border-slate-500'
+  };
+  toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg border-l-4 text-xs font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300`;
+  toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100 font-bold">&times;</button>`;
+  container.appendChild(toast);
+  setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4000);
+}
+
+function showConfirm(title, message, onConfirm) {
+  const modal = document.getElementById('confirmModal');
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  const okBtn = document.getElementById('confirmOkBtn');
+  const cancelBtn = document.getElementById('confirmCancelBtn');
+
+  const cleanup = () => {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    okBtn.onclick = null;
+    cancelBtn.onclick = null;
+  };
+
+  cancelBtn.onclick = cleanup;
+  okBtn.onclick = () => {
+    cleanup();
+    onConfirm();
+  };
+}
+
+// =========================================================
+// CORE PAYROLL CALCULATION ENGINE
+// =========================================================
+function fmtMoney(val) {
+  const cur = state.settings.currency || '$';
+  const num = parseFloat(val) || 0;
+  return `${cur}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function getCurrentPeriodStr() {
+  return `${state.settings.periodMonth} ${state.settings.periodYear}`;
+}
+
+function calculateEmployeePayroll(emp) {
+  const workingDays = parseFloat(state.settings.workingDays) || 22;
+  const basic = parseFloat(emp.basic) || 0;
+  const allowance = parseFloat(emp.allowance) || 0;
+  const bonus = parseFloat(emp.bonus) || 0;
+
+  // Sync Leave & Overtime logs for current period
+  const periodStr = getCurrentPeriodStr();
+  const empLeaves = state.leaveLogs.filter(l => l.empId === emp.id && l.period === periodStr);
+
+  const unpaidDays = empLeaves
+    .filter(l => l.type === 'Unpaid Leave')
+    .reduce((sum, l) => sum + (parseFloat(l.days) || 0), 0);
+
+  const loggedOtHours = empLeaves
+    .filter(l => l.type === 'Overtime Log')
+    .reduce((sum, l) => sum + (parseFloat(l.hours) || 0), 0);
+
+  // Overtime calculation (uses logged hours if > 0, else employee's direct otHours)
+  const effectiveOtHours = loggedOtHours > 0 ? loggedOtHours : (parseFloat(emp.otHours) || 0);
+  const hourlyBase = basic / (workingDays * 8);
+  const effectiveOtRate = (parseFloat(emp.otRate) > 0) ? parseFloat(emp.otRate) : (effectiveOtHours > 0 ? hourlyBase * (parseFloat(state.settings.otMultiplier) || 1.5) : 0);
+  const overtimePay = (effectiveOtHours * effectiveOtRate) + (parseFloat(emp.overtimeFlat) || 0);
+
+  // Gross Salary
+  const gross = basic + allowance + bonus + overtimePay;
+
+  // Unpaid Leave Deduction (pro-rata daily rate)
+  const unpaidLeaveDeduction = (basic / workingDays) * unpaidDays;
+
+  // Active Loan Installment Deduction
+  const activeLoans = state.loans.filter(ln => ln.empId === emp.id && ln.status === 'Active' && ln.balance > 0);
+  const loanDeduction = activeLoans.reduce((sum, ln) => sum + Math.min(parseFloat(ln.installment) || 0, parseFloat(ln.balance) || 0), 0);
+
+  // Statutory Taxes (PAYE & NSSA)
+  const taxRate = parseFloat(emp.taxRate) || 0;
+  const nssaRate = emp.nssaRate !== undefined ? (parseFloat(emp.nssaRate) || 0) : (parseFloat(state.settings.defaultNssa) || 0);
+
+  const payeTax = gross * (taxRate / 100);
+  const nssaDeduction = basic * (nssaRate / 100);
+  const otherDeductions = parseFloat(emp.deductions) || 0;
+
+  const totalDeductions = payeTax + nssaDeduction + otherDeductions + unpaidLeaveDeduction + loanDeduction;
+  const net = Math.max(0, gross - totalDeductions);
+
+  return {
+    basic,
+    allowance,
+    bonus,
+    overtimePay,
+    effectiveOtHours,
+    gross,
+    payeTax,
+    taxRate,
+    nssaDeduction,
+    nssaRate,
+    otherDeductions,
+    unpaidDays,
+    unpaidLeaveDeduction,
+    loanDeduction,
+    totalDeductions,
+    net
+  };
+}
+
+// =========================================================
+// TAB NAVIGATION & GLOBAL REFRESH
+// =========================================================
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+
+  const panel = document.getElementById(`tab-${tabId}`);
+  if (panel) panel.classList.remove('hidden');
+
+  const btn = document.querySelector(`.nav-tab[data-tab="${tabId}"]`);
+  if (btn) btn.classList.add('active');
+
+  if (tabId === 'dashboard') renderDashboard();
+  if (tabId === 'directory') renderDirectoryTable();
+  if (tabId === 'payroll') renderPayrollWorkspace();
+  if (tabId === 'leave') renderLeaveModule();
+  if (tabId === 'loans') renderLoansModule();
+  if (tabId === 'reports') renderActiveReport();
+  if (tabId === 'settings') loadSettingsForm();
+}
+
+function refreshAllViews() {
+  saveState();
+  applyGlobalBranding();
+  renderDashboard();
+  renderDirectoryTable();
+  renderPayrollWorkspace();
+  renderLeaveModule();
+  renderLoansModule();
+  renderActiveReport();
+}
+
+function applyGlobalBranding() {
+  const cName = state.settings.companyName || 'D&S Holdings';
+  document.getElementById('headerCompanyName').textContent = cName;
+  document.getElementById('footerCompany').textContent = cName;
+  document.getElementById('footerYear').textContent = state.settings.periodYear || '2026';
+  document.getElementById('globalMonth').value = state.settings.periodMonth || 'Jan';
+  document.getElementById('globalYear').value = state.settings.periodYear || '2026';
+  document.getElementById('globalCurrency').value = state.settings.currency || '$';
+}
+
+// Global Top Controls Listeners
+document.getElementById('globalMonth').addEventListener('change', (e) => {
+  state.settings.periodMonth = e.target.value;
+  state.employees.forEach(emp => emp.month = e.target.value);
+  refreshAllViews();
+  showToast(`Pay period updated to ${getCurrentPeriodStr()}`);
+});
+
+document.getElementById('globalYear').addEventListener('change', (e) => {
+  state.settings.periodYear = e.target.value;
+  refreshAllViews();
+  showToast(`Pay period updated to ${getCurrentPeriodStr()}`);
+});
+
+document.getElementById('globalCurrency').addEventListener('change', (e) => {
+  state.settings.currency = e.target.value;
+  refreshAllViews();
+});
+
+// =========================================================
+// TAB 1: DASHBOARD & ANALYTICS RENDERER
+// =========================================================
+function renderDashboard() {
+  const activeEmps = state.employees.filter(e => e.status !== 'Terminated');
+  let totalGross = 0, totalDeductions = 0, totalNet = 0;
+  const deptMap = {};
+
+  activeEmps.forEach(emp => {
+    const c = calculateEmployeePayroll(emp);
+    totalGross += c.gross;
+    totalDeductions += c.totalDeductions;
+    totalNet += c.net;
+
+    const dept = emp.dept || 'General';
+    if (!deptMap[dept]) deptMap[dept] = { gross: 0, net: 0, count: 0 };
+    deptMap[dept].gross += c.gross;
+    deptMap[dept].net += c.net;
+    deptMap[dept].count += 1;
+  });
+
+  const avgNet = activeEmps.length > 0 ? (totalNet / activeEmps.length) : 0;
+
+  document.getElementById('kpiHeadcount').textContent = activeEmps.length;
+  document.getElementById('kpiHeadcountSub').textContent = `${state.employees.length} total records in HR`;
+  document.getElementById('kpiGross').textContent = fmtMoney(totalGross);
+  document.getElementById('kpiPeriodLabel').textContent = `Period: ${getCurrentPeriodStr()}`;
+  document.getElementById('kpiDeductions').textContent = fmtMoney(totalDeductions);
+  document.getElementById('kpiNet').textContent = fmtMoney(totalNet);
+  document.getElementById('kpiAvgSalary').textContent = fmtMoney(avgNet);
+
+  document.getElementById('dashStatusPeriod').textContent = getCurrentPeriodStr();
+  document.getElementById('dashStatusCfo').textContent = state.settings.cfoName || 'S.Nkomo';
+  document.getElementById('dashStatusLoans').textContent = `${state.loans.filter(l => l.status === 'Active').length} active`;
+  document.getElementById('dashStatusRuns').textContent = `${state.payrollHistory.length} archived`;
+
+  // Department Bar Chart
+  const chartContainer = document.getElementById('deptChartContainer');
+  const depts = Object.keys(deptMap);
+  if (depts.length === 0) {
+    chartContainer.innerHTML = `<div class="text-xs text-slate-400 py-8 text-center">No active department payroll data available.</div>`;
+  } else {
+    const maxGross = Math.max(...depts.map(d => deptMap[d].gross), 1);
+    chartContainer.innerHTML = depts.map(d => {
+      const item = deptMap[d];
+      const grossPct = Math.round((item.gross / maxGross) * 100);
+      const netPct = Math.round((item.net / maxGross) * 100);
+      return `
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-semibold text-slate-700">${d} <span class="text-slate-400 font-normal">(${item.count} staff)</span></span>
+            <span class="font-mono text-slate-600">Gross: <strong>${fmtMoney(item.gross)}</strong> · Net: <strong class="text-emerald-700">${fmtMoney(item.net)}</strong></span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden relative">
+            <div class="bg-[#1b3b4f] h-3 rounded-full transition-all duration-500" style="width: ${grossPct}%"></div>
+            <div class="bg-emerald-500/80 h-1.5 rounded-full absolute bottom-0 left-0 transition-all duration-500" style="width: ${netPct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
-  // ---- BATCH PRINT ----
-  function batchPrint() {
-    if (employees.length === 0) { alert('No employees to print.'); return; }
-    const savedIdx = currentIndex;
-    let idx = 0;
-    function printNext() {
-      if (idx >= employees.length) {
-        loadEmployee(savedIdx);
+  // Payroll History Table
+  const histBody = document.getElementById('payrollHistoryBody');
+  if (state.payrollHistory.length === 0) {
+    histBody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">No finalized payroll runs yet. Click "Finalize & Archive Current Period" once monthly payslips are verified.</td></tr>`;
+  } else {
+    histBody.innerHTML = state.payrollHistory.slice().reverse().map(run => `
+      <tr class="hover:bg-slate-50">
+        <td class="p-3 font-mono font-semibold text-[#1b3b4f]">${run.runId}</td>
+        <td class="p-3 font-semibold">${run.period}</td>
+        <td class="p-3 text-slate-500">${run.finalizedAt}</td>
+        <td class="p-3">${run.employeeCount}</td>
+        <td class="p-3 font-mono">${fmtMoney(run.totalGross)}</td>
+        <td class="p-3 font-mono text-amber-700">${fmtMoney(run.totalDeductions)}</td>
+        <td class="p-3 font-mono font-bold text-emerald-700">${fmtMoney(run.totalNet)}</td>
+        <td class="p-3">${run.cfo}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+function finalizePayrollRun() {
+  const activeEmps = state.employees.filter(e => e.status !== 'Terminated');
+  if (activeEmps.length === 0) {
+    showToast('No active employees to finalize.', 'error');
+    return;
+  }
+
+  const periodStr = getCurrentPeriodStr();
+  showConfirm(
+    `Finalize ${periodStr} Payroll Run?`,
+    `This will archive payroll totals for ${activeEmps.length} active employees and deduct monthly loan installments from active balances.`,
+    () => {
+      let totalGross = 0, totalDeductions = 0, totalNet = 0;
+      activeEmps.forEach(emp => {
+        const c = calculateEmployeePayroll(emp);
+        totalGross += c.gross;
+        totalDeductions += c.totalDeductions;
+        totalNet += c.net;
+      });
+
+      // Deduct active loan balances
+      state.loans.forEach(ln => {
+        if (ln.status === 'Active' && ln.balance > 0) {
+          const paid = Math.min(parseFloat(ln.installment) || 0, parseFloat(ln.balance) || 0);
+          ln.balance = Math.max(0, (parseFloat(ln.balance) || 0) - paid);
+          if (ln.balance === 0) ln.status = 'Settled';
+        }
+      });
+
+      state.payrollHistory.push({
+        runId: `PR-${Date.now().toString().slice(-6)}`,
+        period: periodStr,
+        finalizedAt: new Date().toLocaleDateString(),
+        employeeCount: activeEmps.length,
+        totalGross,
+        totalDeductions,
+        totalNet,
+        cfo: state.settings.cfoName || 'S.Nkomo'
+      });
+
+      refreshAllViews();
+      showToast(`Payroll run for ${periodStr} finalized and archived!`);
+    }
+  );
+}
+
+// =========================================================
+// TAB 2: EMPLOYEE DIRECTORY & HR MASTER
+// =========================================================
+function renderDirectoryTable() {
+  const search = (document.getElementById('dirSearchInput').value || '').toLowerCase();
+  const deptFilter = document.getElementById('dirDeptFilter').value;
+  const statusFilter = document.getElementById('dirStatusFilter').value;
+
+  // Populate Department Filter Dropdown
+  const deptSelect = document.getElementById('dirDeptFilter');
+  const currentDeptVal = deptSelect.value;
+  const uniqueDepts = [...new Set(state.employees.map(e => e.dept).filter(Boolean))];
+  deptSelect.innerHTML = `<option value="">All Departments</option>` + uniqueDepts.map(d => `<option value="${d}">${d}</option>`).join('');
+  deptSelect.value = currentDeptVal;
+
+  const filtered = state.employees.filter(emp => {
+    const matchText = `${emp.id} ${emp.name} ${emp.dept} ${emp.title || ''} ${emp.bank} ${emp.nationalId || ''}`.toLowerCase().includes(search);
+    const matchDept = !deptFilter || emp.dept === deptFilter;
+    const matchStatus = !statusFilter || (emp.status || 'Active') === statusFilter;
+    return matchText && matchDept && matchStatus;
+  });
+
+  const tbody = document.getElementById('directoryTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400">No employees match your filter criteria.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(emp => {
+    const status = emp.status || 'Active';
+    const badgeClass = status === 'Active'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      : status === 'On Leave'
+        ? 'bg-amber-50 text-amber-700 border-amber-200'
+        : 'bg-red-50 text-red-700 border-red-200';
+
+    return `
+      <tr class="hover:bg-slate-50/90">
+        <td class="p-3 font-mono font-semibold text-[#1b3b4f]">${emp.id}</td>
+        <td class="p-3">
+          <div class="font-semibold text-slate-800">${emp.name}</div>
+          <div class="text-[11px] text-slate-400">${emp.title || 'Staff Member'} · ${emp.gender || 'N/A'}</div>
+        </td>
+        <td class="p-3">${emp.dept || 'N/A'}</td>
+        <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${badgeClass}">${status}</span></td>
+        <td class="p-3 font-mono text-[11px] text-slate-600">
+          <div>ID: ${emp.nationalId || 'N/A'}</div>
+          <div class="text-slate-400">NSSA: ${emp.nssaNum || 'N/A'}</div>
+        </td>
+        <td class="p-3 text-[11px]">
+          <div class="font-medium text-slate-700">${emp.bank || 'N/A'}</div>
+          <div class="font-mono text-slate-400">${emp.acct || 'N/A'}</div>
+        </td>
+        <td class="p-3 text-right font-mono font-semibold">${fmtMoney(emp.basic)}</td>
+        <td class="p-3 text-right font-mono">${fmtMoney(emp.allowance)}</td>
+        <td class="p-3 text-center">
+          <div class="inline-flex items-center gap-1.5">
+            <button onclick="openEmpInPayslip('${emp.id}')" class="btn btn-sm" title="Open Payslip">🧾</button>
+            <button onclick="openEmpModal('${emp.id}')" class="btn btn-sm btn-primary" title="Edit Record">Edit</button>
+            <button onclick="deleteEmployeeById('${emp.id}')" class="btn btn-sm btn-danger" title="Delete">✕</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openEmpInPayslip(empId) {
+  const idx = state.employees.findIndex(e => e.id === empId);
+  if (idx >= 0) {
+    selectedEmpIndex = idx;
+    switchTab('payroll');
+  }
+}
+
+function openEmpModal(empId = null) {
+  const modal = document.getElementById('empModal');
+  const form = document.getElementById('empModalForm');
+  form.reset();
+
+  if (empId) {
+    const emp = state.employees.find(e => e.id === empId);
+    if (!emp) return;
+    document.getElementById('empModalTitle').textContent = `Edit Employee: ${emp.name}`;
+    document.getElementById('m_origId').value = emp.id;
+    document.getElementById('m_id').value = emp.id;
+    document.getElementById('m_name').value = emp.name;
+    document.getElementById('m_dept').value = emp.dept || '';
+    document.getElementById('m_title').value = emp.title || '';
+    document.getElementById('m_status').value = emp.status || 'Active';
+    document.getElementById('m_gender').value = emp.gender || 'F';
+    document.getElementById('m_hireDate').value = emp.hireDate || '';
+    document.getElementById('m_nationalId').value = emp.nationalId || '';
+    document.getElementById('m_nssaNum').value = emp.nssaNum || '';
+    document.getElementById('m_tinNum').value = emp.tinNum || '';
+    document.getElementById('m_bank').value = emp.bank || 'N/A';
+    document.getElementById('m_acct').value = emp.acct || 'N/A';
+    document.getElementById('m_basic').value = emp.basic || 0;
+    document.getElementById('m_allowance').value = emp.allowance || 0;
+    document.getElementById('m_taxRate').value = emp.taxRate || 0;
+  } else {
+    document.getElementById('empModalTitle').textContent = 'Add New Employee Record';
+    document.getElementById('m_origId').value = '';
+    document.getElementById('m_id').value = `EMP-${String(state.employees.length + 1).padStart(3, '0')}`;
+    document.getElementById('m_status').value = 'Active';
+    document.getElementById('m_bank').value = 'N/A';
+    document.getElementById('m_acct').value = 'N/A';
+    document.getElementById('m_basic').value = 250;
+    document.getElementById('m_allowance').value = 25;
+    document.getElementById('m_taxRate').value = 0;
+  }
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeEmpModal() {
+  const modal = document.getElementById('empModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+document.getElementById('empModalForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const origId = document.getElementById('m_origId').value;
+  const newId = document.getElementById('m_id').value.trim();
+
+  const existingIdx = origId
+    ? state.employees.findIndex(emp => emp.id === origId)
+    : state.employees.findIndex(emp => emp.id === newId);
+
+  const baseObj = existingIdx >= 0 ? { ...state.employees[existingIdx] } : {
+    month: state.settings.periodMonth,
+    payDate: '05/02/26',
+    receiveDate: '',
+    bonus: 0,
+    otHours: 0,
+    otRate: 0,
+    overtimeFlat: 0,
+    deductions: 0,
+    nssaRate: state.settings.defaultNssa || 0
+  };
+
+  const updatedEmp = {
+    ...baseObj,
+    id: newId,
+    name: document.getElementById('m_name').value.trim(),
+    dept: document.getElementById('m_dept').value.trim() || 'General',
+    title: document.getElementById('m_title').value.trim() || 'Staff',
+    status: document.getElementById('m_status').value,
+    gender: document.getElementById('m_gender').value,
+    hireDate: document.getElementById('m_hireDate').value,
+    nationalId: document.getElementById('m_nationalId').value.trim(),
+    nssaNum: document.getElementById('m_nssaNum').value.trim(),
+    tinNum: document.getElementById('m_tinNum').value.trim(),
+    bank: document.getElementById('m_bank').value.trim() || 'N/A',
+    acct: document.getElementById('m_acct').value.trim() || 'N/A',
+    basic: parseFloat(document.getElementById('m_basic').value) || 0,
+    allowance: parseFloat(document.getElementById('m_allowance').value) || 0,
+    taxRate: parseFloat(document.getElementById('m_taxRate').value) || 0
+  };
+
+  if (existingIdx >= 0) {
+    state.employees[existingIdx] = updatedEmp;
+    selectedEmpIndex = existingIdx;
+    showToast(`Updated employee record: ${updatedEmp.name}`);
+  } else {
+    state.employees.push(updatedEmp);
+    selectedEmpIndex = state.employees.length - 1;
+    showToast(`Added new employee: ${updatedEmp.name}`);
+  }
+
+  closeEmpModal();
+  refreshAllViews();
+});
+
+function deleteEmployeeById(empId) {
+  if (state.employees.length <= 1) {
+    showToast('At least one employee record must remain in the system.', 'error');
+    return;
+  }
+  const emp = state.employees.find(e => e.id === empId);
+  if (!emp) return;
+
+  showConfirm('Delete Employee?', `Remove "${emp.name}" (${emp.id}) from the payroll system?`, () => {
+    state.employees = state.employees.filter(e => e.id !== empId);
+    if (selectedEmpIndex >= state.employees.length) selectedEmpIndex = Math.max(0, state.employees.length - 1);
+    refreshAllViews();
+    showToast(`Removed ${emp.name}`);
+  });
+}
+
+// =========================================================
+// TAB 3: PAYROLL RUN & LIVE PAYSLIP GENERATOR
+// =========================================================
+function renderPayrollWorkspace() {
+  if (state.employees.length === 0) return;
+  if (selectedEmpIndex >= state.employees.length) selectedEmpIndex = 0;
+  if (selectedEmpIndex < 0) selectedEmpIndex = 0;
+
+  const emp = state.employees[selectedEmpIndex];
+  const calc = calculateEmployeePayroll(emp);
+
+  // Batch Totals for Top Ribbon
+  let batchGross = 0, batchNet = 0;
+  state.employees.filter(e => e.status !== 'Terminated').forEach(e => {
+    const c = calculateEmployeePayroll(e);
+    batchGross += c.gross;
+    batchNet += c.net;
+  });
+
+  document.getElementById('ribbonEmpName').textContent = `${emp.name} (${emp.id})`;
+  document.getElementById('ribbonTotalGross').textContent = fmtMoney(batchGross);
+  document.getElementById('ribbonTotalNet').textContent = fmtMoney(batchNet);
+  document.getElementById('p_empCounter').textContent = `${selectedEmpIndex + 1} / ${state.employees.length}`;
+  document.getElementById('p_listCount').textContent = state.employees.length;
+
+  // Populate Editor Form
+  document.getElementById('p_empName').value = emp.name || '';
+  document.getElementById('p_empId').value = emp.id || '';
+  document.getElementById('p_empDept').value = emp.dept || '';
+  document.getElementById('p_empGender').value = emp.gender || '';
+  document.getElementById('p_empMonth').value = emp.month || state.settings.periodMonth;
+  document.getElementById('p_payDate').value = emp.payDate || '05/02/26';
+  document.getElementById('p_receiveDate').value = emp.receiveDate || '';
+  document.getElementById('p_bankName').value = emp.bank || 'N/A';
+  document.getElementById('p_acctNum').value = emp.acct || 'N/A';
+  document.getElementById('p_basicSal').value = emp.basic || 0;
+  document.getElementById('p_specAllow').value = emp.allowance || 0;
+  document.getElementById('p_bonus').value = emp.bonus || 0;
+  document.getElementById('p_otHours').value = calc.effectiveOtHours;
+  document.getElementById('p_otRate').value = emp.otRate || 0;
+  document.getElementById('p_overtimeFlat').value = emp.overtimeFlat || 0;
+  document.getElementById('p_taxRate').value = emp.taxRate || 0;
+  document.getElementById('p_nssaRate').value = emp.nssaRate !== undefined ? emp.nssaRate : (state.settings.defaultNssa || 0);
+  document.getElementById('p_deductions').value = emp.deductions || 0;
+  document.getElementById('p_autoDeductDisplay').value = fmtMoney(calc.loanDeduction + calc.unpaidLeaveDeduction);
+
+  // Render Left Employee Switcher List
+  const listContainer = document.getElementById('p_employeeListContainer');
+  listContainer.innerHTML = state.employees.map((e, idx) => {
+    const activeCls = idx === selectedEmpIndex
+      ? 'bg-[#1b3b4f] text-white font-semibold'
+      : 'bg-slate-50 hover:bg-slate-100 text-slate-700';
+    return `
+      <div onclick="selectPayrollEmployee(${idx})" class="px-3.5 py-2 rounded-full text-xs flex justify-between items-center cursor-pointer transition ${activeCls}">
+        <span class="truncate">${e.name} <span class="opacity-75">(${e.id})</span></span>
+        <span class="font-mono text-[11px] ml-2">${fmtMoney(calculateEmployeePayroll(e).net)}</span>
+      </div>
+    `;
+  }).join('');
+
+  // Render Live Payslip Card
+  renderPayslipCard(emp);
+}
+
+function renderPayslipCard(emp) {
+  const calc = calculateEmployeePayroll(emp);
+  applyPayslipTemplate(state.settings.template || 'default');
+  document.getElementById('templateSelect').value = state.settings.template || 'default';
+
+  document.getElementById('pv_companyName').textContent = state.settings.companyName || 'D&S Holdings';
+  document.getElementById('pv_companyAddress').textContent = state.settings.companyAddress || '';
+  document.getElementById('pv_nbNote').textContent = state.settings.nbNote || 'NB: This pay slip is only for the intended recipient';
+  document.getElementById('cfoSignatureInput').value = state.settings.cfoName || 'S.Nkomo';
+  document.getElementById('pv_signDateDisplay').textContent = new Date().toISOString().slice(0, 10);
+  document.getElementById('pv_generatedDate').textContent = new Date().toLocaleString();
+
+  document.getElementById('pv_metaDisplay').innerHTML = `
+    <div><strong>Emp ID:</strong> ${emp.id}</div>
+    <div><strong>Employee Name:</strong> ${emp.name}</div>
+    <div><strong>Department:</strong> ${emp.dept || 'N/A'}</div>
+    <div><strong>Gender:</strong> ${emp.gender || 'N/A'}</div>
+    <div><strong>Bank Name:</strong> ${emp.bank || 'N/A'}</div>
+    <div><strong>A/C #:</strong> ${emp.acct || 'N/A'}</div>
+    <div><strong>Period:</strong> ${emp.month || state.settings.periodMonth} ${state.settings.periodYear}</div>
+    <div><strong>Payment Date:</strong> ${emp.payDate || 'N/A'}</div>
+    ${emp.receiveDate ? `<div><strong>Receive Date:</strong> ${emp.receiveDate}</div>` : ''}
+  `;
+
+  let rowsHtml = `
+    <tr><td>Basic Salary</td><td class="amt">${fmtMoney(calc.basic)}</td></tr>
+    <tr><td>Allowance (Housing, Airtime, Transport etc.)</td><td class="amt">${fmtMoney(calc.allowance)}</td></tr>
+    <tr><td>Bonus</td><td class="amt">${fmtMoney(calc.bonus)}</td></tr>
+    <tr><td>Overtime ${calc.effectiveOtHours > 0 ? `(${calc.effectiveOtHours} hrs)` : ''}</td><td class="amt">${fmtMoney(calc.overtimePay)}</td></tr>
+    <tr class="subtotal-row"><td>Gross Salary</td><td class="amt">${fmtMoney(calc.gross)}</td></tr>
+  `;
+
+  if (calc.nssaDeduction > 0) {
+    rowsHtml += `<tr><td>NSSA / Social Security (${calc.nssaRate}%)</td><td class="amt">-${fmtMoney(calc.nssaDeduction)}</td></tr>`;
+  }
+  if (calc.loanDeduction > 0) {
+    rowsHtml += `<tr><td>Loan / Salary Advance Repayment</td><td class="amt">-${fmtMoney(calc.loanDeduction)}</td></tr>`;
+  }
+  if (calc.unpaidLeaveDeduction > 0) {
+    rowsHtml += `<tr><td>Unpaid Leave Deduction (${calc.unpaidDays} days)</td><td class="amt">-${fmtMoney(calc.unpaidLeaveDeduction)}</td></tr>`;
+  }
+
+  rowsHtml += `
+    <tr><td>Other Deductions</td><td class="amt">${calc.otherDeductions > 0 ? '-' : ''}${fmtMoney(calc.otherDeductions)}</td></tr>
+    <tr><td>PAYE Tax (${calc.taxRate}%)</td><td class="amt">${calc.payeTax > 0 ? '-' : ''}${fmtMoney(calc.payeTax)}</td></tr>
+    <tr class="total-row"><td>Net Salary Payable</td><td class="amt">${fmtMoney(calc.net)}</td></tr>
+  `;
+
+  document.getElementById('pv_earningsBody').innerHTML = rowsHtml;
+}
+
+function selectPayrollEmployee(idx) {
+  selectedEmpIndex = idx;
+  renderPayrollWorkspace();
+}
+
+function navigateEmployee(delta) {
+  if (state.employees.length === 0) return;
+  selectedEmpIndex = (selectedEmpIndex + delta + state.employees.length) % state.employees.length;
+  renderPayrollWorkspace();
+}
+
+function applyPayslipTemplate(tpl) {
+  state.settings.template = tpl;
+  saveState();
+  const wrapper = document.getElementById('payslipWrapper');
+  wrapper.className = 'payslip-wrapper';
+  if (tpl && tpl !== 'default') wrapper.classList.add(`template-${tpl}`);
+}
+
+function updateCfoSignature(val) {
+  state.settings.cfoName = val;
+  saveState();
+}
+
+// Live input listener on Payroll Editor fields
+const payrollEditorIds = [
+  'p_empName', 'p_empId', 'p_empDept', 'p_empGender', 'p_empMonth',
+  'p_payDate', 'p_receiveDate', 'p_bankName', 'p_acctNum',
+  'p_basicSal', 'p_specAllow', 'p_bonus', 'p_otHours', 'p_otRate',
+  'p_overtimeFlat', 'p_taxRate', 'p_nssaRate', 'p_deductions'
+];
+
+payrollEditorIds.forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    const emp = state.employees[selectedEmpIndex];
+    if (!emp) return;
+    emp.name = document.getElementById('p_empName').value;
+    emp.id = document.getElementById('p_empId').value;
+    emp.dept = document.getElementById('p_empDept').value;
+    emp.gender = document.getElementById('p_empGender').value;
+    emp.month = document.getElementById('p_empMonth').value;
+    emp.payDate = document.getElementById('p_payDate').value;
+    emp.receiveDate = document.getElementById('p_receiveDate').value;
+    emp.bank = document.getElementById('p_bankName').value;
+    emp.acct = document.getElementById('p_acctNum').value;
+    emp.basic = parseFloat(document.getElementById('p_basicSal').value) || 0;
+    emp.allowance = parseFloat(document.getElementById('p_specAllow').value) || 0;
+    emp.bonus = parseFloat(document.getElementById('p_bonus').value) || 0;
+    emp.otHours = parseFloat(document.getElementById('p_otHours').value) || 0;
+    emp.otRate = parseFloat(document.getElementById('p_otRate').value) || 0;
+    emp.overtimeFlat = parseFloat(document.getElementById('p_overtimeFlat').value) || 0;
+    emp.taxRate = parseFloat(document.getElementById('p_taxRate').value) || 0;
+    emp.nssaRate = parseFloat(document.getElementById('p_nssaRate').value) || 0;
+    emp.deductions = parseFloat(document.getElementById('p_deductions').value) || 0;
+
+    renderPayslipCard(emp);
+  });
+});
+
+function savePayrollFormChanges() {
+  saveState();
+  refreshAllViews();
+  showToast('Payslip & employee figures saved.');
+}
+
+function deleteCurrentPayrollEmployee() {
+  const emp = state.employees[selectedEmpIndex];
+  if (emp) deleteEmployeeById(emp.id);
+}
+
+// =========================================================
+// TAB 4: LEAVE & ATTENDANCE TRACKER
+// =========================================================
+function toggleLeaveFields() {
+  const type = document.getElementById('l_type').value;
+  if (type === 'Overtime Log') {
+    document.getElementById('l_daysGroup').classList.add('hidden');
+    document.getElementById('l_hoursGroup').classList.remove('hidden');
+  } else {
+    document.getElementById('l_daysGroup').classList.remove('hidden');
+    document.getElementById('l_hoursGroup').classList.add('hidden');
+  }
+}
+
+function renderLeaveModule() {
+  const select = document.getElementById('l_empId');
+  select.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+  document.getElementById('leavePeriodBadge').textContent = getCurrentPeriodStr();
+
+  const tbody = document.getElementById('leaveTableBody');
+  const workingDays = parseFloat(state.settings.workingDays) || 22;
+
+  if (state.leaveLogs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">No leave or overtime entries logged yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = state.leaveLogs.map(log => {
+    const emp = state.employees.find(e => e.id === log.empId) || { name: log.empId, basic: 0 };
+    let qtyText = `${log.days} day(s)`;
+    let impactHtml = `<span class="text-slate-500">Paid Leave (No Deduction)</span>`;
+
+    if (log.type === 'Unpaid Leave') {
+      const deduct = ((parseFloat(emp.basic) || 0) / workingDays) * (parseFloat(log.days) || 0);
+      impactHtml = `<span class="text-red-700 font-semibold">-${fmtMoney(deduct)} Pro-Rata</span>`;
+    } else if (log.type === 'Overtime Log') {
+      qtyText = `${log.hours} hr(s)`;
+      impactHtml = `<span class="text-emerald-700 font-semibold">+${log.hours} hrs Synced to Payroll</span>`;
+    }
+
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="p-3 font-semibold text-slate-800">${emp.name}</td>
+        <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">${log.type}</span></td>
+        <td class="p-3 font-mono">${qtyText}</td>
+        <td class="p-3">${impactHtml}</td>
+        <td class="p-3 text-slate-500">${log.notes || '-'}</td>
+        <td class="p-3 text-center">
+          <button onclick="deleteLeaveLog('${log.id}')" class="btn btn-sm btn-danger">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+document.getElementById('leaveForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const type = document.getElementById('l_type').value;
+  state.leaveLogs.push({
+    id: `LV-${Date.now().toString().slice(-5)}`,
+    empId: document.getElementById('l_empId').value,
+    type,
+    days: type === 'Overtime Log' ? 0 : (parseFloat(document.getElementById('l_days').value) || 0),
+    hours: type === 'Overtime Log' ? (parseFloat(document.getElementById('l_hours').value) || 0) : 0,
+    notes: document.getElementById('l_notes').value.trim(),
+    period: getCurrentPeriodStr()
+  });
+  document.getElementById('l_notes').value = '';
+  refreshAllViews();
+  showToast('Attendance/Leave record logged & synced to payroll!');
+});
+
+function deleteLeaveLog(id) {
+  state.leaveLogs = state.leaveLogs.filter(l => l.id !== id);
+  refreshAllViews();
+  showToast('Log entry removed.');
+}
+
+// =========================================================
+// TAB 5: LOANS & ADVANCES
+// =========================================================
+function renderLoansModule() {
+  const select = document.getElementById('ln_empId');
+  select.innerHTML = state.employees.map(e => `<option value="${e.id}">${e.name} (${e.id})</option>`).join('');
+
+  const tbody = document.getElementById('loansTableBody');
+  if (state.loans.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">No staff loans or advances recorded.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = state.loans.map(ln => {
+    const emp = state.employees.find(e => e.id === ln.empId) || { name: ln.empId };
+    const badge = ln.status === 'Active'
+      ? 'bg-amber-50 text-amber-700 border-amber-200'
+      : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="p-3 font-semibold text-slate-800">${emp.name}</td>
+        <td class="p-3">
+          <div>${ln.type}</div>
+          <div class="text-[11px] text-slate-400">${ln.reason || ''}</div>
+        </td>
+        <td class="p-3 text-right font-mono">${fmtMoney(ln.principal)}</td>
+        <td class="p-3 text-right font-mono text-amber-700 font-semibold">${fmtMoney(ln.installment)}/mo</td>
+        <td class="p-3 text-right font-mono font-bold">${fmtMoney(ln.balance)}</td>
+        <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border ${badge}">${ln.status}</span></td>
+        <td class="p-3 text-center">
+          <button onclick="deleteLoan('${ln.id}')" class="btn btn-sm btn-danger">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+document.getElementById('loanForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const principal = parseFloat(document.getElementById('ln_principal').value) || 0;
+  const installment = parseFloat(document.getElementById('ln_installment').value) || 0;
+  state.loans.push({
+    id: `LN-${Date.now().toString().slice(-5)}`,
+    empId: document.getElementById('ln_empId').value,
+    type: document.getElementById('ln_type').value,
+    principal,
+    installment,
+    balance: principal,
+    reason: document.getElementById('ln_reason').value.trim(),
+    status: 'Active'
+  });
+  document.getElementById('ln_reason').value = '';
+  refreshAllViews();
+  showToast('Staff loan/advance activated and linked to payroll deductions!');
+});
+
+function deleteLoan(id) {
+  state.loans = state.loans.filter(l => l.id !== id);
+  refreshAllViews();
+  showToast('Loan record deleted.');
+}
+
+// =========================================================
+// TAB 6: REPORTS & PDF CENTER (With Delintel Analytics Footers)
+// =========================================================
+function openReportDirectly(type) {
+  switchTab('reports');
+  selectReport(type);
+}
+
+function selectReport(type) {
+  activeReportType = type;
+  document.querySelectorAll('.report-selector-btn').forEach(btn => {
+    if (btn.dataset.report === type) {
+      btn.classList.add('btn-primary');
+    } else {
+      btn.classList.remove('btn-primary');
+    }
+  });
+
+  const singleWrap = document.getElementById('reportSingleEmpWrap');
+  if (type === 'single') {
+    singleWrap.classList.remove('hidden');
+    const sel = document.getElementById('reportSingleEmpSelect');
+    sel.innerHTML = state.employees.map((e, idx) => `<option value="${idx}">${e.name} (${e.id})</option>`).join('');
+    sel.value = selectedEmpIndex;
+  } else {
+    singleWrap.classList.add('hidden');
+  }
+
+  renderActiveReport();
+}
+
+function buildReportHeaderHtml(title, subtitle) {
+  const cName = state.settings.companyName || 'D&S Holdings';
+  const cAddr = state.settings.companyAddress || '';
+  return `
+    <div class="flex flex-wrap justify-between items-start border-b-2 border-[#1b3b4f] pb-4 mb-5 gap-4">
+      <div>
+        <div class="text-2xl font-bold text-[#0b2a3b]">${cName}</div>
+        <div class="text-xs text-slate-500">${cAddr}</div>
+        <div class="text-base font-semibold text-[#1b3b4f] mt-2">${title}</div>
+        <div class="text-xs text-slate-500">${subtitle}</div>
+      </div>
+      <div class="text-right text-xs space-y-1 text-slate-600">
+        <div><strong>Pay Period:</strong> ${getCurrentPeriodStr()}</div>
+        <div><strong>Currency:</strong> ${state.settings.currency}</div>
+        <div><strong>Generated:</strong> ${new Date().toLocaleString()}</div>
+        <div><strong>Authorised Signatory:</strong> ${state.settings.cfoName || 'S.Nkomo'} (CFO)</div>
+      </div>
+    </div>
+  `;
+}
+
+function buildReportFooterHtml() {
+  return `
+    <div class="mt-8 pt-4 border-t border-slate-300 flex flex-wrap justify-between items-center text-[11px] text-slate-500 gap-2">
+      <div>Confidential Payroll Document · ${state.settings.companyName || 'D&S Holdings'}</div>
+      <div class="font-bold text-[#1b3b4f]">Generated by Delintel Analytics · Enterprise Payroll Suite</div>
+      <div>Verified Digital Record</div>
+    </div>
+  `;
+}
+
+function buildSinglePayslipHtml(emp, pageNum = 1, totalPages = 1) {
+  const calc = calculateEmployeePayroll(emp);
+  const cName = state.settings.companyName || 'D&S Holdings';
+  const cAddr = state.settings.companyAddress || '';
+  const nbNote = state.settings.nbNote || 'NB: This pay slip is only for the intended recipient';
+  const cfo = state.settings.cfoName || 'S.Nkomo';
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  return `
+    <div class="payslip-container bg-white">
+      <div>
+        <div class="payslip-header">
+          <div>
+            <div class="company-title">${cName}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${cAddr}</div>
+          </div>
+          <div class="emp-meta">
+            <div><strong>Emp ID:</strong> ${emp.id}</div>
+            <div><strong>Employee Name:</strong> ${emp.name}</div>
+            <div><strong>Department:</strong> ${emp.dept || 'N/A'}</div>
+            <div><strong>Gender:</strong> ${emp.gender || 'N/A'}</div>
+            <div><strong>Bank Name:</strong> ${emp.bank || 'N/A'}</div>
+            <div><strong>A/C #:</strong> ${emp.acct || 'N/A'}</div>
+            <div><strong>Period:</strong> ${emp.month || state.settings.periodMonth} ${state.settings.periodYear}</div>
+            <div><strong>Payment Date:</strong> ${emp.payDate || 'N/A'}</div>
+          </div>
+        </div>
+
+        <table class="payslip-table">
+          <thead>
+            <tr>
+              <th>Earnings &amp; Deductions</th>
+              <th style="text-align:right; padding-right:12px;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Basic Salary</td><td class="amt">${fmtMoney(calc.basic)}</td></tr>
+            <tr><td>Allowance (Housing, Airtime, Transport etc.)</td><td class="amt">${fmtMoney(calc.allowance)}</td></tr>
+            <tr><td>Bonus</td><td class="amt">${fmtMoney(calc.bonus)}</td></tr>
+            <tr><td>Overtime ${calc.effectiveOtHours > 0 ? `(${calc.effectiveOtHours} hrs)` : ''}</td><td class="amt">${fmtMoney(calc.overtimePay)}</td></tr>
+            <tr class="subtotal-row"><td>Gross Salary</td><td class="amt">${fmtMoney(calc.gross)}</td></tr>
+            ${calc.nssaDeduction > 0 ? `<tr><td>NSSA / Social Security (${calc.nssaRate}%)</td><td class="amt">-${fmtMoney(calc.nssaDeduction)}</td></tr>` : ''}
+            ${calc.loanDeduction > 0 ? `<tr><td>Loan / Advance Repayment</td><td class="amt">-${fmtMoney(calc.loanDeduction)}</td></tr>` : ''}
+            ${calc.unpaidLeaveDeduction > 0 ? `<tr><td>Unpaid Leave Deduction (${calc.unpaidDays} days)</td><td class="amt">-${fmtMoney(calc.unpaidLeaveDeduction)}</td></tr>` : ''}
+            <tr><td>Other Deductions</td><td class="amt">${calc.otherDeductions > 0 ? '-' : ''}${fmtMoney(calc.otherDeductions)}</td></tr>
+            <tr><td>PAYE Tax (${calc.taxRate}%)</td><td class="amt">${calc.payeTax > 0 ? '-' : ''}${fmtMoney(calc.payeTax)}</td></tr>
+            <tr class="total-row"><td>Net Salary Payable</td><td class="amt">${fmtMoney(calc.net)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="nb-note">${nbNote}</div>
+
+        <div class="cfo-section">
+          <div class="cfo-sign">
+            <span class="font-semibold">CFO Signature:</span>
+            <span style="border-bottom: 2px solid #2d4b62; padding: 2px 14px; font-weight:700;">${cfo}</span>
+            <span class="text-xs text-slate-600">${todayStr}</span>
+          </div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-600 border border-slate-300 px-3 py-1 rounded-full">Authorised</div>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-3 border-t border-slate-300 flex justify-between items-center text-[11px] text-slate-500">
+        <div>Generated: ${new Date().toLocaleDateString()}</div>
+        <div class="font-bold text-[#1b3b4f]">Powered by Delintel Analytics · Payroll Intelligence</div>
+        <div>Page ${pageNum} of ${totalPages}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderActiveReport() {
+  const stage = document.getElementById('reportRenderStage');
+  const activeEmps = state.employees.filter(e => e.status !== 'Terminated');
+
+  if (activeReportType === 'single') {
+    const idx = parseInt(document.getElementById('reportSingleEmpSelect').value) || selectedEmpIndex;
+    const emp = state.employees[idx] || state.employees[0];
+    stage.innerHTML = `<div class="max-w-3xl mx-auto">${buildSinglePayslipHtml(emp, 1, 1)}</div>`;
+    return;
+  }
+
+  if (activeReportType === 'batch') {
+    stage.innerHTML = activeEmps.map((emp, idx) => `
+      <div class="batch-payslip-page max-w-3xl mx-auto">
+        ${buildSinglePayslipHtml(emp, idx + 1, activeEmps.length)}
+      </div>
+    `).join('');
+    return;
+  }
+
+  if (activeReportType === 'register') {
+    let sumBasic = 0, sumAllow = 0, sumOtBonus = 0, sumGross = 0, sumTax = 0, sumOtherDed = 0, sumNet = 0;
+
+    const rows = activeEmps.map(emp => {
+      const c = calculateEmployeePayroll(emp);
+      const otBonus = c.overtimePay + c.bonus;
+      const nonTaxDed = c.nssaDeduction + c.loanDeduction + c.unpaidLeaveDeduction + c.otherDeductions;
+
+      sumBasic += c.basic;
+      sumAllow += c.allowance;
+      sumOtBonus += otBonus;
+      sumGross += c.gross;
+      sumTax += c.payeTax;
+      sumOtherDed += nonTaxDed;
+      sumNet += c.net;
+
+      return `
+        <tr>
+          <td class="font-mono">${emp.id}</td>
+          <td class="font-semibold">${emp.name}</td>
+          <td>${emp.dept}</td>
+          <td class="text-right font-mono">${fmtMoney(c.basic)}</td>
+          <td class="text-right font-mono">${fmtMoney(c.allowance)}</td>
+          <td class="text-right font-mono">${fmtMoney(otBonus)}</td>
+          <td class="text-right font-mono font-semibold">${fmtMoney(c.gross)}</td>
+          <td class="text-right font-mono text-amber-800">${fmtMoney(c.payeTax)}</td>
+          <td class="text-right font-mono text-red-800">${fmtMoney(nonTaxDed)}</td>
+          <td class="text-right font-mono font-bold text-emerald-800">${fmtMoney(c.net)}</td>
+          <td class="text-[11px]">${emp.bank} (${emp.acct})</td>
+        </tr>
+      `;
+    }).join('');
+
+    stage.innerHTML = `
+      <div class="report-sheet">
+        ${buildReportHeaderHtml('Monthly Payroll Summary Register', 'Comprehensive master payroll schedule for executive sign-off and audit')}
+        <div class="overflow-x-auto">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Emp ID</th>
+                <th>Employee Name</th>
+                <th>Department</th>
+                <th style="text-align:right;">Basic</th>
+                <th style="text-align:right;">Allowances</th>
+                <th style="text-align:right;">OT &amp; Bonus</th>
+                <th style="text-align:right;">Gross Pay</th>
+                <th style="text-align:right;">PAYE Tax</th>
+                <th style="text-align:right;">NSSA/Loans/Ded</th>
+                <th style="text-align:right;">Net Pay</th>
+                <th>Bank / Account</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows}
+              <tr class="grand-total">
+                <td colspan="3">GRAND TOTALS (${activeEmps.length} Employees)</td>
+                <td class="text-right font-mono">${fmtMoney(sumBasic)}</td>
+                <td class="text-right font-mono">${fmtMoney(sumAllow)}</td>
+                <td class="text-right font-mono">${fmtMoney(sumOtBonus)}</td>
+                <td class="text-right font-mono">${fmtMoney(sumGross)}</td>
+                <td class="text-right font-mono">${fmtMoney(sumTax)}</td>
+                <td class="text-right font-mono">${fmtMoney(sumOtherDed)}</td>
+                <td class="text-right font-mono">${fmtMoney(sumNet)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-8 grid grid-cols-2 gap-8 text-xs pt-4">
+          <div>Prepared By: ___________________________ (HR / Payroll Officer)</div>
+          <div class="text-right">Approved By: <strong>${state.settings.cfoName || 'S.Nkomo'}</strong> (Chief Financial Officer)</div>
+        </div>
+        ${buildReportFooterHtml()}
+      </div>
+    `;
+    return;
+  }
+
+  if (activeReportType === 'bank') {
+    let totalBatchRemittance = 0;
+    const rows = activeEmps.map((emp, i) => {
+      const c = calculateEmployeePayroll(emp);
+      totalBatchRemittance += c.net;
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="font-mono">${emp.id}</td>
+          <td class="font-semibold">${emp.name}</td>
+          <td>${emp.bank || 'Cash / N/A'}</td>
+          <td class="font-mono">${emp.acct || 'N/A'}</td>
+          <td>${getCurrentPeriodStr()} Salary</td>
+          <td class="text-right font-mono font-bold text-emerald-800">${fmtMoney(c.net)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    stage.innerHTML = `
+      <div class="report-sheet">
+        ${buildReportHeaderHtml('Bank Remittance & EFT Disbursement Schedule', 'Authorized net salary transfer instructions for banking institution processing')}
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Emp ID</th>
+              <th>Beneficiary Name</th>
+              <th>Receiving Bank</th>
+              <th>Account Number</th>
+              <th>Payment Reference</th>
+              <th style="text-align:right;">Net Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr class="grand-total">
+              <td colspan="6">TOTAL EFT BATCH REMITTANCE (${activeEmps.length} Transfers)</td>
+              <td class="text-right font-mono">${fmtMoney(totalBatchRemittance)}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="mt-8 grid grid-cols-2 gap-8 text-xs pt-4">
+          <div>Authorised Signatory 1: <strong>${state.settings.cfoName || 'S.Nkomo'}</strong> (CFO)</div>
+          <div class="text-right">Date &amp; Company Stamp: ___________________________</div>
+        </div>
+        ${buildReportFooterHtml()}
+      </div>
+    `;
+    return;
+  }
+
+  if (activeReportType === 'statutory') {
+    let totalGross = 0, totalPaye = 0, totalNssa = 0, totalCombined = 0;
+    const rows = activeEmps.map(emp => {
+      const c = calculateEmployeePayroll(emp);
+      const combined = c.payeTax + c.nssaDeduction;
+      totalGross += c.gross;
+      totalPaye += c.payeTax;
+      totalNssa += c.nssaDeduction;
+      totalCombined += combined;
+      return `
+        <tr>
+          <td class="font-mono">${emp.id}</td>
+          <td class="font-semibold">${emp.name}</td>
+          <td class="font-mono">${emp.nationalId || 'N/A'}</td>
+          <td class="font-mono">${emp.tinNum || 'N/A'}</td>
+          <td class="font-mono">${emp.nssaNum || 'N/A'}</td>
+          <td class="text-right font-mono">${fmtMoney(c.gross)}</td>
+          <td class="text-right font-mono">${fmtMoney(c.payeTax)} (${c.taxRate}%)</td>
+          <td class="text-right font-mono">${fmtMoney(c.nssaDeduction)} (${c.nssaRate}%)</td>
+          <td class="text-right font-mono font-bold">${fmtMoney(combined)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    stage.innerHTML = `
+      <div class="report-sheet">
+        ${buildReportHeaderHtml('Statutory & Tax Remittance Return (PAYE & NSSA)', 'Summary of employee tax withholdings and social security contributions')}
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Emp ID</th>
+              <th>Employee Name</th>
+              <th>National ID</th>
+              <th>TIN / Tax #</th>
+              <th>NSSA #</th>
+              <th style="text-align:right;">Gross Taxable</th>
+              <th style="text-align:right;">PAYE Tax</th>
+              <th style="text-align:right;">NSSA / Social Sec</th>
+              <th style="text-align:right;">Total Statutory</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+            <tr class="grand-total">
+              <td colspan="5">TOTAL STATUTORY REMITTANCES</td>
+              <td class="text-right font-mono">${fmtMoney(totalGross)}</td>
+              <td class="text-right font-mono">${fmtMoney(totalPaye)}</td>
+              <td class="text-right font-mono">${fmtMoney(totalNssa)}</td>
+              <td class="text-right font-mono">${fmtMoney(totalCombined)}</td>
+            </tr>
+          </tbody>
+        </table>
+        ${buildReportFooterHtml()}
+      </div>
+    `;
+  }
+}
+
+// Direct Print & PDF Download Handlers
+function printSinglePayslip() {
+  selectReport('single');
+  switchTab('reports');
+  setTimeout(() => window.print(), 250);
+}
+
+function downloadSinglePayslipPdf() {
+  const emp = state.employees[selectedEmpIndex];
+  if (!emp) return;
+  const el = document.getElementById('singlePayslipPrintArea');
+  const opt = {
+    margin: 0.35,
+    filename: `Payslip_${emp.name.replace(/\s+/g, '_')}_${getCurrentPeriodStr().replace(/\s+/g, '_')}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+  };
+  showToast('Generating PDF payslip...');
+  html2pdf().set(opt).from(el).save();
+}
+
+function printActiveReport() {
+  window.print();
+}
+
+function downloadActiveReportPdf() {
+  const stage = document.getElementById('reportRenderStage');
+  const isLandscape = activeReportType === 'register' || activeReportType === 'statutory';
+  const opt = {
+    margin: 0.35,
+    filename: `DS_Holdings_${activeReportType.toUpperCase()}_${getCurrentPeriodStr().replace(/\s+/g, '_')}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'in', format: 'a4', orientation: isLandscape ? 'landscape' : 'portrait' }
+  };
+  showToast('Generating PDF document...');
+  html2pdf().set(opt).from(stage).save();
+}
+
+// =========================================================
+// TAB 7: SETTINGS, XLSX IMPORT/EXPORT & JSON BACKUP
+// =========================================================
+function loadSettingsForm() {
+  document.getElementById('s_companyName').value = state.settings.companyName || 'D&S Holdings';
+  document.getElementById('s_companyAddress').value = state.settings.companyAddress || '';
+  document.getElementById('s_cfoName').value = state.settings.cfoName || 'S.Nkomo';
+  document.getElementById('s_workingDays').value = state.settings.workingDays || 22;
+  document.getElementById('s_defaultNssa').value = state.settings.defaultNssa || 0;
+  document.getElementById('s_otMultiplier').value = state.settings.otMultiplier || 1.5;
+  document.getElementById('s_nbNote').value = state.settings.nbNote || 'NB: This pay slip is only for the intended recipient';
+}
+
+document.getElementById('settingsForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.settings.companyName = document.getElementById('s_companyName').value.trim() || 'D&S Holdings';
+  state.settings.companyAddress = document.getElementById('s_companyAddress').value.trim();
+  state.settings.cfoName = document.getElementById('s_cfoName').value.trim() || 'S.Nkomo';
+  state.settings.workingDays = parseFloat(document.getElementById('s_workingDays').value) || 22;
+  state.settings.defaultNssa = parseFloat(document.getElementById('s_defaultNssa').value) || 0;
+  state.settings.otMultiplier = parseFloat(document.getElementById('s_otMultiplier').value) || 1.5;
+  state.settings.nbNote = document.getElementById('s_nbNote').value.trim();
+
+  refreshAllViews();
+  showToast('System & statutory settings saved!');
+});
+
+// SheetJS Bulk Upload Wiring
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('border-[#1b3b4f]', 'bg-slate-100'); });
+uploadArea.addEventListener('dragleave', () => { uploadArea.classList.remove('border-[#1b3b4f]', 'bg-slate-100'); });
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadArea.classList.remove('border-[#1b3b4f]', 'bg-slate-100');
+  if (e.dataTransfer.files.length) handleXlsxUpload(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length) handleXlsxUpload(e.target.files[0]);
+  e.target.value = '';
+});
+
+function handleXlsxUpload(file) {
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet);
+
+      if (!rows || rows.length === 0) {
+        showToast('No valid employee rows found in spreadsheet.', 'error');
         return;
       }
-      loadEmployee(idx);
-      setTimeout(() => {
-        window.print();
-        idx++;
-        setTimeout(printNext, 500);
-      }, 300);
+
+      let count = 0;
+      rows.forEach(row => {
+        const getVal = (...aliases) => {
+          const keys = Object.keys(row);
+          for (const alias of aliases) {
+            const match = keys.find(k => k.toLowerCase().trim() === alias.toLowerCase());
+            if (match !== undefined && row[match] !== '') return row[match];
+          }
+          return undefined;
+        };
+
+        const empObj = {
+          id: String(getVal('id', 'emp id', 'employee id') || `EMP-${String(state.employees.length + count + 1).padStart(3, '0')}`),
+          name: String(getVal('name', 'full name', 'employee name') || 'Unnamed Employee'),
+          dept: String(getVal('department', 'dept') || 'General'),
+          title: String(getVal('job title', 'title', 'role') || 'Staff'),
+          status: String(getVal('status') || 'Active'),
+          gender: String(getVal('gender') || 'N/A'),
+          nationalId: String(getVal('national id', 'nat id') || ''),
+          nssaNum: String(getVal('nssa', 'nssa #') || ''),
+          tinNum: String(getVal('tin', 'tax id') || ''),
+          month: String(getVal('month') || state.settings.periodMonth),
+          payDate: String(getVal('pay date', 'payment date') || '05/02/26'),
+          receiveDate: String(getVal('receive date') || ''),
+          bank: String(getVal('bank', 'bank name') || 'N/A'),
+          acct: String(getVal('account', 'a/c', 'a/c #', 'acct') || 'N/A'),
+          basic: parseFloat(getVal('basic', 'basic salary')) || 0,
+          allowance: parseFloat(getVal('allowance', 'allowances', 'special allowance')) || 0,
+          bonus: parseFloat(getVal('bonus')) || 0,
+          otHours: parseFloat(getVal('overtime hours', 'ot hours')) || 0,
+          otRate: parseFloat(getVal('overtime rate', 'ot rate')) || 0,
+          overtimeFlat: parseFloat(getVal('overtime', 'overtime pay')) || 0,
+          deductions: parseFloat(getVal('deductions', 'other deductions')) || 0,
+          taxRate: parseFloat(getVal('tax', 'tax %', 'tax rate', 'paye')) || 0,
+          nssaRate: parseFloat(getVal('nssa %', 'nssa rate')) || (state.settings.defaultNssa || 0)
+        };
+
+        const existingIdx = state.employees.findIndex(emp => emp.id === empObj.id);
+        if (existingIdx >= 0) {
+          state.employees[existingIdx] = { ...state.employees[existingIdx], ...empObj };
+        } else {
+          state.employees.push(empObj);
+        }
+        count++;
+      });
+
+      selectedEmpIndex = 0;
+      refreshAllViews();
+      showToast(`Imported/updated ${count} employee records from Excel!`);
+    } catch (err) {
+      showToast(`Import error: ${err.message}`, 'error');
     }
-    printNext();
-  }
+  };
+  reader.readAsArrayBuffer(file);
+}
 
-  // ---- EXPORT DATA ----
-  function exportData() {
-    if (employees.length === 0) { alert('No data to export.'); return; }
-    const data = employees.map(e => ({
-      'ID': e.id,
-      'Name': e.name,
-      'Department': e.dept,
-      'Gender': e.gender,
-      'Month': e.month,
-      'Pay Date': e.payDate,
-      'Receive Date': e.receiveDate,
-      'Bank': e.bank,
-      'Account': e.acct,
-      'Basic': e.basic,
-      'Allowance': e.allowance,
-      'Bonus': e.bonus,
-      'Overtime': e.overtime,
-      'Deductions': e.deductions,
-      'Tax Rate %': e.taxRate,
-      'Gross': calculate(e).gross,
-      'Net': calculate(e).net
-    }));
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Payslips');
-    XLSX.writeFile(wb, `payslips_${new Date().toISOString().slice(0,10)}.xlsx`);
-  }
-
-  // ---- TEMPLATE ----
-  function applyTemplate(template) {
-    payslipWrapper.className = 'payslip-wrapper';
-    if (template && template !== 'default') {
-      payslipWrapper.classList.add('template-' + template);
+function downloadSampleXlsx() {
+  const sampleRows = [
+    {
+      'Emp ID': '21-086211F21',
+      'Full Name': 'Nothando Sibanda',
+      'Department': 'Spitz',
+      'Job Title': 'Retail Store Supervisor',
+      'Gender': 'F',
+      'Bank Name': 'N/A',
+      'Account': 'N/A',
+      'Month': state.settings.periodMonth,
+      'Payment Date': '05/02/26',
+      'Basic': 150,
+      'Allowance': 15,
+      'Bonus': 0,
+      'Overtime': 0,
+      'Deductions': 0,
+      'Tax %': 0,
+      'NSSA %': 0
+    },
+    {
+      'Emp ID': 'EMP-004',
+      'Full Name': 'Farai Mupfumi',
+      'Department': 'Sales & Distribution',
+      'Job Title': 'Territory Representative',
+      'Gender': 'M',
+      'Bank Name': 'FBC Bank',
+      'Account': '648201938471',
+      'Month': state.settings.periodMonth,
+      'Payment Date': '05/02/26',
+      'Basic': 380,
+      'Allowance': 50,
+      'Bonus': 25,
+      'Overtime': 15,
+      'Deductions': 0,
+      'Tax %': 8,
+      'NSSA %': 4.5
     }
-  }
+  ];
+  const ws = XLSX.utils.json_to_sheet(sampleRows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Payroll_Import_Template');
+  XLSX.writeFile(wb, 'DS_Holdings_Bulk_Payroll_Template.xlsx');
+  showToast('Downloaded sample Excel import template.');
+}
 
-  // ---- EVENT BINDING ----
-  $('updatePreviewBtn').addEventListener('click', saveCurrent);
-  $('saveEmployeeBtn').addEventListener('click', saveCurrent);
-  $('deleteEmployeeBtn').addEventListener('click', deleteCurrent);
-  $('prevEmp').addEventListener('click', () => loadEmployee(currentIndex - 1));
-  $('nextEmp').addEventListener('click', () => loadEmployee(currentIndex + 1));
-  
-  $('printPdfBtn').addEventListener('click', () => window.print());
-  $('batchPrintBtn').addEventListener('click', batchPrint);
-  $('exportDataBtn').addEventListener('click', exportData);
-  
-  templateSelect.addEventListener('change', function() {
-    applyTemplate(this.value);
-  });
-
-  // File upload
-  const uploadArea = $('uploadArea');
-  const fileInput = $('fileInput');
-  uploadArea.addEventListener('click', () => fileInput.click());
-  uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.style.borderColor = '#1d6f4a'; });
-  uploadArea.addEventListener('dragleave', () => { uploadArea.style.borderColor = '#cbd5e1'; });
-  uploadArea.addEventListener('drop', (e) => {
-    e.preventDefault();
-    uploadArea.style.borderColor = '#cbd5e1';
-    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-  });
-  fileInput.addEventListener('change', function(e) {
-    if (this.files.length) handleFile(this.files[0]);
-    this.value = '';
-  });
-
-  // Auto-update on input change
-  const inputs = [empName, empId, empDept, empGender, empMonth, payDate, receiveDate, bankName, acctNum, basicSal, specAllow, bonus, overtime, deductions, taxRate];
-  inputs.forEach(inp => inp.addEventListener('input', () => {
-    const emp = {
-      id: empId.value.trim() || 'N/A',
-      name: empName.value.trim() || 'Unnamed',
-      dept: empDept.value.trim() || 'N/A',
-      gender: empGender.value.trim() || 'N/A',
-      month: empMonth.value.trim() || 'N/A',
-      payDate: payDate.value.trim() || 'N/A',
-      receiveDate: receiveDate.value.trim() || '',
-      bank: bankName.value.trim() || 'N/A',
-      acct: acctNum.value.trim() || 'N/A',
-      basic: parseFloat(basicSal.value) || 0,
-      allowance: parseFloat(specAllow.value) || 0,
-      bonus: parseFloat(bonus.value) || 0,
-      overtime: parseFloat(overtime.value) || 0,
-      deductions: parseFloat(deductions.value) || 0,
-      taxRate: parseFloat(taxRate.value) || 0
+function exportAllXlsx() {
+  const rows = state.employees.map(emp => {
+    const c = calculateEmployeePayroll(emp);
+    return {
+      'Emp ID': emp.id,
+      'Full Name': emp.name,
+      'Department': emp.dept,
+      'Status': emp.status || 'Active',
+      'Bank Name': emp.bank,
+      'Account #': emp.acct,
+      'Period': getCurrentPeriodStr(),
+      'Basic Salary': c.basic,
+      'Allowances': c.allowance,
+      'Bonus': c.bonus,
+      'Overtime Pay': c.overtimePay,
+      'Gross Salary': c.gross,
+      'PAYE Tax': c.payeTax,
+      'NSSA Deduction': c.nssaDeduction,
+      'Loan Deduction': c.loanDeduction,
+      'Unpaid Leave Ded': c.unpaidLeaveDeduction,
+      'Other Deductions': c.otherDeductions,
+      'Net Salary': c.net,
+      'Generated By': 'Delintel Analytics'
     };
-    renderPreview(emp);
-  }));
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Payroll_Register');
+  XLSX.writeFile(wb, `DS_Holdings_Payroll_Register_${getCurrentPeriodStr().replace(/\s+/g, '_')}.xlsx`);
+  showToast('Exported complete payroll register to XLSX.');
+}
 
-  // CFO signature date
-  cfoInput.value = 'S.Nkomo';
+function exportJsonBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `DS_Holdings_PMS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Full system backup downloaded.');
+}
 
-  // INIT
-  loadEmployee(0);
-  applyTemplate('default');
-  updateStats();
-})();
+function importJsonBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.employees || !imported.settings) {
+        throw new Error('Invalid backup file format.');
+      }
+      state = { ...getDefaultState(), ...imported };
+      selectedEmpIndex = 0;
+      refreshAllViews();
+      showToast('System backup restored successfully!');
+    } catch (err) {
+      showToast(`Restore failed: ${err.message}`, 'error');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function resetToDemoData() {
+  showConfirm(
+    'Reset System to Factory Demo Data?',
+    'This will overwrite your current local storage with the default D&S Holdings sample records.',
+    () => {
+      state = getDefaultState();
+      selectedEmpIndex = 0;
+      refreshAllViews();
+      showToast('System reset to default sample records.');
+    }
+  );
+}
+
+// =========================================================
+// INITIALIZATION
+// =========================================================
+window.addEventListener('DOMContentLoaded', () => {
+  applyGlobalBranding();
+  renderDashboard();
+  renderDirectoryTable();
+  renderPayrollWorkspace();
+  renderLeaveModule();
+  renderLoansModule();
+  selectReport('register');
+});
 </script>
 </body>
 </html>
